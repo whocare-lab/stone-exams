@@ -1,5 +1,5 @@
 // 介面檔先抓最新版，沒網路才用快取；下載過的題庫優先用快取
-const CORE='stone-core-20261227c',STORE='stone-exams-v2',FILES=['./','index.html','style.css','app.js','parse.js','catalog.js','app.webmanifest','icon192.png','icon512.png','art/avatar.webp',...['cap','gsat','business'].flatMap(k=>[`art/${k}.webp`,`art/${k}-p.webp`])];
+const CORE='stone-core-20261227d',STORE='stone-exams-v2',FILES=['./','index.html','style.css','app.js','parse.js','catalog.js','app.webmanifest','icon192.png','icon512.png','art/avatar.webp',...['cap','gsat','business'].flatMap(k=>[`art/${k}.webp`,`art/${k}-p.webp`])];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CORE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('stone-core-')&&k!==CORE)await caches.delete(k);const o=await caches.open(STORE);for(const f of['./','index.html','cover.svg','catalog.js','style.css','app.js'])await o.delete(f);await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||!u.href.startsWith(self.registration.scope)||/\.(mp4|zip)$/.test(u.pathname))return;
