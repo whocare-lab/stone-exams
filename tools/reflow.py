@@ -21,7 +21,16 @@ def optstart(row,c,i,P):
         if k<len(c) and paren(row,*c[k],True) and c[k][1]-c[i][0]<P*2.1:return True
     return False
 def bigs(b):
-    n,lab,st,_=cv2.connectedComponentsWithStats(b,connectivity=8);return [tuple(int(v) for v in t[:4]) for t in st[1:] if (t[3]>50 or (t[2]>78 and not(t[3]<=5 and t[2]>40)))]
+    """圖形、表格、方框的連通塊；只是文字加底線的不算"""
+    hl=cv2.morphologyEx(b,cv2.MORPH_OPEN,np.ones((1,34),np.uint8));nb=b&~hl;o=[]
+    n,lab,st,_=cv2.connectedComponentsWithStats(b,connectivity=8)
+    for x,y,w,h,ar in st[1:]:
+        if h>54:o.append((int(x),int(y),int(w),int(h)));continue
+        if w<=78 or h<=5:continue
+        rows=runs(hl[y:y+h,x:x+w].sum(1)>30);box=len(rows)>1 and rows[-1][0]-rows[0][0]>14
+        m,l2,s2,_=cv2.connectedComponentsWithStats(nb[y:y+h,x:x+w],connectivity=8)
+        if box or any(t[2]>78 for t in s2[1:]) or not rows:o.append((int(x),int(y),int(w),int(h)))
+    return o
 def analyse(path):
     """先找「左文右圖」：圖在右、中間有一條乾淨的直空白，就把圖抽出來，文字另外重排"""
     im=cv2.imread(path,0);H,W=im.shape;b=(im<170).astype(np.uint8);B=bigs(b)
@@ -31,25 +40,31 @@ def analyse(path):
             z=[q for q in runs(b[Y0:Y1,int(W*.28):XL].sum(0)==0) if q[1]-q[0]>=15]
             if z:
                 q=max(z,key=lambda t:t[1]-t[0]);gx=int(W*.28)+(q[0]+q[1])//2;clr=lambda a,e,d=6:b[a:e,max(0,gx-d):gx+d+1].sum()==0
+                far=lambda a,e:clr(a,e) and (clr(a,e,17) or np.where(b[a:e,gx:].sum(0)>0)[0][0]>=45 or cv2.morphologyEx(b[a:e,gx:],cv2.MORPH_OPEN,np.ones((1,int(W*.2)),np.uint8)).any())
                 R=runs(b[:,gx:].sum(1)>0)
                 for a,e in R:
-                    if a>=Y1-2 and a-Y1<46 and clr(a,e,17):Y1=max(Y1,e)
+                    if a>=Y1-2 and a-Y1<46 and far(a,e):Y1=max(Y1,e)
                 for a,e in R[::-1]:
-                    if e<=Y0+2 and Y0-e<46 and clr(a,e,17):Y0=min(Y0,a)
+                    if e<=Y0+2 and Y0-e<46 and far(a,e):Y0=min(Y0,a)
                 left=b[Y0:Y1,:gx].sum()
                 if left>400 and clr(Y0,Y1):
                     f=b[Y0:Y1,gx:];xs=np.where(f.sum(0)>0)[0];b2=b.copy();b2[Y0:Y1,gx:]=0;o=core(b2,W,H,(Y0,Y1))
+                    # 圖被切到、或圖的標示還留在文字行裡，就不重排
+                    cut=lambda y:0<y<H and bool((b[y-1,gx:]&b[y,gx:]).any())
+                    if cut(Y0) or cut(Y1):o=None
+                    if o:
+                        for l in o[3]:
+                            if l[0]!=1 and l[2]>Y0-80 and l[1]<Y1+80:
+                                v=l[3];pp=o[2]
+                                if any(v[t+1]<gx+40 and v[t+2]>gx-40 and v[t+2]-v[t+1]>pp*.95 for t in range(0,len(v)-2,2)) or v[0]>gx-10:o=None;break
                     if o:
                         blk=[1,int(Y0),int(Y1),[max(0,int(gx+xs[0])-4),min(W,int(gx+xs[-1])+5)]];L=o[3];k=next((i for i,l in enumerate(L) if len(l)>4 and l[4]),len(L));L.insert(k,blk);o[3]=[l[:4] for l in L];return o
     o=core(b,W,H)
     if o:o[3]=[l[:4] for l in o[3]]
     return o
 def core(b,W,H,rng=None):
-    n,lab,st,_=cv2.connectedComponentsWithStats(b,connectivity=8)
     big=np.zeros(H,bool)
-    for x,y,w,h,ar in st[1:]:
-        thin=h<=5 and w>40
-        if (h>50 or (w>78 and not thin)):big[max(0,y-1):y+h+1]=True
+    for x,y,w,h in bigs(b):big[max(0,y-1):y+h+1]=True
     ink=b.sum(1)>0;L=[]
     for a,z in runs(ink|big):
         if L and (a-L[-1][1]<=6 or (z-a<11 and a-L[-1][1]<=10)) and z-L[-1][0]<54 and not big[a:z].any() and not L[-1][2]:L[-1][1]=z
@@ -73,9 +88,13 @@ def core(b,W,H,rng=None):
         c=runs(b[l[0]:l[1]].sum(0)>0);h=max(18,l[1]-l[0])
         if not c or l[1]-l[0]>44:return False
         gp=[c[k+1][0]-c[k][1] for k in range(len(c)-1)];return sum(g>h*1.6 for g in gp)>=2 or (c[0][0]>W*.18 and c[-1][1]-c[0][0]<W*.6)
+    def cols(l):
+        c=runs(b[l[0]:l[1]].sum(0)>0);h=max(18,l[1]-l[0]);return l[1]-l[0]<=60 and sum(c[k+1][0]-c[k][1]>h*1.5 for k in range(len(c)-1))>=2
     i=0
     while i<len(M):
         if M[i][2]:
+            if i+1<len(M) and not M[i+1][2] and M[i+1][0]-M[i][1]<64 and cols(M[i+1]):M[i][1]=M[i+1][1];del M[i+1];continue
+            if i and not M[i-1][2] and M[i][0]-M[i-1][1]<64 and cols(M[i-1]):M[i][0]=M[i-1][0];del M[i-1];i-=1;continue
             if i+1<len(M) and not M[i+1][2] and M[i+1][0]-M[i][1]<24 and spread(M[i+1]):M[i][1]=M[i+1][1];del M[i+1];continue
             if i and not M[i-1][2] and M[i][0]-M[i-1][1]<16 and spread(M[i-1]):M[i][0]=M[i-1][0];del M[i-1];i-=1;continue
         i+=1
@@ -112,7 +131,7 @@ def core(b,W,H,rng=None):
                     if m-cur>=P*.9:fin.append([x0+cur,x0+m]);cur=m
                 fin.append([x0+cur,x1])
             else:fin.append([x0,x1])
-        if any(e-s>W*.6 for s,e in fin):lines.append([1,a,z]);continue
+        if any(e-s>min(W*.6,P*9.5) for s,e in fin):lines.append([1,a,z]);continue
         st=[f[0] for f in fin if f[0] in os_];lone=sum(e-q for q,e in fin)<len(st)*P*1.9
         if len(st)>1 and not lone:
             cuts=[k for k,f in enumerate(fin) if f[0] in os_ and k]+[len(fin)];p0=0
@@ -121,6 +140,18 @@ def core(b,W,H,rng=None):
         else:lines.append([0,a,z,fin,fin[0][0] in os_])
     T=[l for l in lines if not l[0]]
     if not T:return None
+    # 保守檢查：圖的零散部件漏進文字行，就整題放棄重排
+    blk=any(l[0]==1 for l in lines) or rng
+    for l in T:
+        c=l[3];wide_=[k for k in range(len(c)-1) if c[k+1][0]-c[k][1]>P*2.4]
+        if wide_ and blk:return None
+        if blk and c[0][0]>W*.42:return None
+        if blk and l[4] and c[-1][1]-c[0][0]<P*2.1:return None
+    # 直排文字（座標軸名稱）
+    one=0
+    for l in T:
+        one=one+1 if len(l[3])==1 and l[3][0][1]-l[3][0][0]<P*1.5 and not l[4] else 0
+        if one>=3 and blk:return None
     lft=min(l[3][0][0] for l in T);R1=max(l[3][-1][1] for l in T);inn=[l[3][-1][1] for l in T if rng and l[2]>rng[0] and l[1]<rng[1]];R2=max(inn) if inn else R1;rg=lambda l:R2 if rng and l[2]>rng[0] and l[1]<rng[1] else R1;pl=None;res=[];prev=None
     for l in lines:
         if l[0]:
@@ -130,6 +161,11 @@ def core(b,W,H,rng=None):
     share=sum(l[2]-l[1] for l in res if l[0]!=1)/H
     if share<.12:return None
     return [W,H,round(P,1),res]
+# 人工逐張看過後，決定直接顯示原卷圖片的題目（重排後會看錯或選項大小不一）
+SKIP=set('''cap-s115-47 cap-s114-38 cap-s114-39 cap-s114-34 cap-c115-21 cap-s114-4 cap-s114-17 cap-s114-24 cap-s113-38 cap-s113-9 cap-s113-1
+cap-s113-34 cap-s113-26 cap-s113-27 cap-c113-18 cap-s112-22 cap-s112-23 cap-s112-24 cap-s112-36 cap-s112-35 cap-c112-3 cap-c112-23 cap-s113-3 cap-s113-16
+cap-s111-25 cap-s111-34 cap-s111-48 cap-s111-23 cap-c111-7 gsat-nat115-r17 gsat-nat113-21 gsat-112-7 gsat-nat111-10 gsat-nat115-21
+b113-8-463.3-618.7 b112-8-559.2-752.6 b111-9-336.3-420.7 b111-8-361.9-552.6 b113-10-420.3-621 b112-9-407.1-577.6'''.split())
 if __name__=='__main__':
     R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'
     for g in ('cap','gsat','business'):
@@ -140,7 +176,7 @@ if __name__=='__main__':
             for q in bank:
                 for k in('ib','ir','ie'):
                     if k in q and q[k] and q[k][0] not in F:
-                        tot+=1;r=analyse(R+g+'/img/'+q[k][0])
+                        tot+=1;r=None if q[k][0][:-5] in SKIP else analyse(R+g+'/img/'+q[k][0])
                         if r:F[q[k][0]]=r;ok+=1
             s='Object.assign(FLOW,'+json.dumps(F,separators=(',',':'))+')';open(js[:-3]+'.flow.js','w').write(s);sz+=len(s)
         print(g,ok,tot,sz//1024,'KB')
