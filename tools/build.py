@@ -14,6 +14,6 @@ with zipfile.ZipFile(os.path.join(R,'starter.zip'),'w') as z:
 for k in('cap','gsat','business'):
     with zipfile.ZipFile(os.path.join(OUT,k+'.zip'),'w') as z:
         z.writestr('index.html',re.sub(r'<link rel="manifest"[^>]*>','',rd('index.html')).replace('<script src="catalog.js">',f'<script>window.onlyBank="{k}"</script><script src="catalog.js">').replace('data-t="cap"',f'data-t="{k}"'),zipfile.ZIP_DEFLATED)
-        for f in('app.js','style.css','parse.js','catalog.js','icon192.png','LICENSE','README.md','art/avatar.webp',f'art/{k}.webp',f'art/{k}.mp4'):put(z,f)
+        for f in('app.js','style.css','parse.js','catalog.js','icon192.png','LICENSE','README.md','art/avatar.webp',f'art/{k}.webp',f'art/{k}-p.webp',f'art/{k}.mp4'):put(z,f)
         put(z,k)
 for f in[os.path.join(R,'starter.zip')]+[os.path.join(OUT,k+'.zip') for k in('cap','gsat','business')]:print(f,round(os.path.getsize(f)/1e6,1),'MB')
