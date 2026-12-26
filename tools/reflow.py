@@ -31,9 +31,24 @@ def bigs(b):
         m,l2,s2,_=cv2.connectedComponentsWithStats(nb[y:y+h,x:x+w],connectivity=8)
         if box or any(t[2]>78 for t in s2[1:]) or not rows:o.append((int(x),int(y),int(w),int(h)))
     return o
+def deframe(b):
+    """整段選文外面的大方框：只擦掉外框線，裡面的字照常重排；裡面還有格線的是表格，不動"""
+    H,W=b.shape;n,lab,st,_=cv2.connectedComponentsWithStats(b,connectivity=8);hit=0
+    for i in range(1,n):
+        x,y,w,h,ar=st[i]
+        if w<W*.78 or h<60:continue
+        m=(lab[y:y+h,x:x+w]==i).astype(np.uint8);r=m.sum(1)>w*.9;c=m.sum(0)>h*.9
+        top=[k for k in np.where(r)[0]];lf=[k for k in np.where(c)[0]]
+        if not top or not lf:continue
+        ends=lambda v,L,d=9:bool(v) and v[0]<d and v[-1]>L-d and all(k<d or k>L-d for k in v)
+        if not ends(top,h) or not ends(lf,w):continue
+        if len(runs(m.sum(1)>w*.45))>2 or len(runs(m.sum(0)>h*.45))>2:continue
+        t=max([k for k in top if k<9])+1;u=min(k for k in top if k>h-9);l=max(k for k in lf if k<9)+1;q=min(k for k in lf if k>w-9)
+        z=np.zeros_like(m);z[:t]=1;z[u:]=1;z[:,:l]=1;z[:,q:]=1;b[y:y+h,x:x+w][(z>0)&(m>0)]=0;hit+=1
+    return hit
 def analyse(path):
     """先找「左文右圖」：圖在右、中間有一條乾淨的直空白，就把圖抽出來，文字另外重排"""
-    im=cv2.imread(path,0);H,W=im.shape;b=(im<170).astype(np.uint8);B=bigs(b)
+    im=cv2.imread(path,0);H,W=im.shape;b=(im<170).astype(np.uint8);deframe(b);B=bigs(b)
     if B:
         XL=min(t[0] for t in B);Y0=min(t[1] for t in B);Y1=max(t[1]+t[3] for t in B)
         if XL>W*.34:
@@ -165,7 +180,7 @@ def core(b,W,H,rng=None):
 SKIP=set('''cap-s115-47 cap-s114-38 cap-s114-39 cap-s114-34 cap-c115-21 cap-s114-4 cap-s114-17 cap-s114-24 cap-s113-38 cap-s113-9 cap-s113-1
 cap-s113-34 cap-s113-26 cap-s113-27 cap-c113-18 cap-s112-22 cap-s112-23 cap-s112-24 cap-s112-36 cap-s112-35 cap-c112-3 cap-c112-23 cap-s113-3 cap-s113-16
 cap-s111-25 cap-s111-34 cap-s111-48 cap-s111-23 cap-c111-7 gsat-nat115-r17 gsat-nat113-21 gsat-112-7 gsat-nat111-10 gsat-nat115-21
-b113-8-463.3-618.7 b112-8-559.2-752.6 b111-9-336.3-420.7 b111-8-361.9-552.6 b113-10-420.3-621 b112-9-407.1-577.6'''.split())
+cap-c112-r30 gsat-114-r32 b113-8-463.3-618.7 b112-8-559.2-752.6 b111-9-336.3-420.7 b111-8-361.9-552.6 b113-10-420.3-621 b112-9-407.1-577.6'''.split())
 if __name__=='__main__':
     R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'
     for g in ('cap','gsat','business'):

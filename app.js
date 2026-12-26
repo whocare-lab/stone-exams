@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),main=$('#main'),pop=$('#pop'),root=document.documentElement,LOCAL=location.protocol==='file:';
-const REPO='https://github.com/whocare-lab/stone-exams',SITE='https://whocare-lab.github.io/stone-exams/',PRE='stone9-',STORE='stone-exams-v2';
+const REPO='https://github.com/whocare-lab/stone-exams',SITE='https://whocare-lab.github.io/stone-exams/',PRE='stone9-',STORE='stone-exams-v3';
 const only=window.onlyBank,STARTER=window.starter,GK=Object.keys(GROUPS).filter(k=>!only||k===only);
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(PRE+k))??f}catch{return f}};
