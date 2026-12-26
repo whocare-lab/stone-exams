@@ -1,143 +1,211 @@
-'use strict'
-const $=id=>document.getElementById(id),main=$('main'),pop=$('pop'),local=location.protocol==='file:',repo='https://github.com/whocare-lab/stone-exams',baseURL='https://whocare-lab.github.io/stone-exams/',prefix='stone9-',offlineKit=window.onlyBank
-const groups={
-cap:['國中會考','國文、社會、自然','#146658','#def1e7','M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14'],
-gsat:['高中學測','國文、社會、自然','#385ca0','#e5ecfa','M2 9l10-5 10 5-10 5zM6 12v5q6 4 12 0v-5M22 9v7'],
-business:['高職統測','商管群專業科目一','#99451e','#fce8d6','M3 7h18v13H3zM8 7V4h8v3M3 11q9 5 18 0M12 12v3']}
-const data=g=>CAT.filter(c=>c.g===g),sum=ls=>ls.reduce((a,c)=>a+c.n,0),years=g=>[...new Set(data(g).map(c=>c.y))].sort((a,b)=>b-a)
-let cache={},g,y,subject,mode=5,skip=false,only=false,run,review=false,installEvent,canSave=true,lock=false
-function read(k,f){try{return JSON.parse(localStorage.getItem(prefix+k))??f}catch{return f}}
-function save(k,v){try{localStorage.setItem(prefix+k,JSON.stringify(v))}catch{canSave=false}}
-const hist=read('history',{}),wrong=read('wrong',{}),resume=read('resume',{})
-function setFont(v){document.documentElement.classList.toggle('big',v);$('large').textContent=v?'標準字體':'放大字體';save('big',v)}
-function font(){setFont(!document.documentElement.classList.contains('big'))}
-setFont(read('big',false))
-const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const btn=(label,action,cl='',disabled=false)=>'<button class="'+cl+'" onclick="'+action+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
-const arg=v=>"'"+v+"'"
-const choose=(v,fn,on,label=v)=>btn(label,fn+'('+arg(v)+')',on?'selected':'')
-const link=(url,t)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+esc(t)+' ↗</a>'
-function show(s,top=true){main.innerHTML=s+(canSave?'':'<p class="warn">無法在此瀏覽器儲存進度。</p>');if(top)window.scrollTo(0,0)}
-function dialog(s){pop.className='';pop.innerHTML=s+'<div class="actions">'+btn('關閉','pop.close()')+'</div>';if(!pop.open)pop.showModal()}
-function help(){dialog('<h2>帶著題庫走</h2><p>在 Chrome 或 Edge 選「安裝應用程式」，iPhone 請用 Safari 分享選單中的「加入主畫面」。</p><p>進入想練習的考試，點「下載此區離線題庫」。下載完成後請用同一瀏覽器開啟。清除瀏覽資料會移除紀錄與快取。</p><p>電腦版請完整解壓縮後開啟 index.html。</p>'+(installEvent?btn('立即安裝','installApp()','primary'):''))}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
-async function installApp(){await installEvent.prompt();installEvent=null;pop.close()}
-const shades=group=>group?'--ink:'+groups[group][2]+';--tint:'+groups[group][3]:''
+'use strict';
+const $=s=>document.querySelector(s),main=$('#main'),pop=$('#pop'),root=document.documentElement,LOCAL=location.protocol==='file:';
+const REPO='https://github.com/whocare-lab/stone-exams',SITE='https://whocare-lab.github.io/stone-exams/',PRE='stone9-',STORE='stone-exams-v1';
+const only=window.onlyBank,STARTER=window.starter,GK=Object.keys(GROUPS).filter(k=>!only||k===only);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(PRE+k))??f}catch{return f}};
+const save=(k,v)=>{try{localStorage.setItem(PRE+k,JSON.stringify(v));return true}catch{return false}};
+const hist=read('history',{}),wrong=read('wrong',{}),resume=read('resume',{});let mine=read('mine',[]);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let g='cap',year=115,subj='',mode=10,skip=false,sol=false,inst=read('inst',true),run=null,review=false,busy=false,timer=0,installer;
+
+/* ── 題庫 ── */
+function syncMine(){for(let i=CAT.length;i--;)if(CAT[i].g==='mine')CAT.splice(i,1);mine.forEach((b,i)=>{const key='mine/'+b.id;BANK[key]=b.qs;CAT.push({key,g:'mine',y:0,s:b.name,n:b.qs.length,diagram:[],draft:b.qs.filter(q=>q.e).length})});if(mine.length)GROUPS.mine={t:'我的題庫',line:'',sub:'自己出的題目，只存在這台裝置'};else delete GROUPS.mine}
+if(STARTER&&window.MYBANK){const p=parseBank(MYBANK);BANK['my/1']=p.qs;CAT.push({key:'my/1',g:'my',y:0,s:window.MYNAME||'我的題庫',n:p.qs.length,diagram:[],draft:p.qs.filter(q=>q.e).length});if(p.bad.length)setTimeout(()=>say('題庫有幾題要修正',p.bad.map(esc).join('<br>')),300)}
+syncMine();
+const papers=k=>CAT.filter(c=>c.g===k),sum=l=>l.reduce((a,c)=>a+c.n,0),yearsOf=k=>[...new Set(papers(k).map(c=>c.y))].filter(Boolean).sort((a,b)=>b-a),subjOf=k=>[...new Set(papers(k).map(c=>c.s))].sort((a,b)=>'國文社會自然'.indexOf(a)-'國文社會自然'.indexOf(b));
+const paperOf=id=>CAT.find(c=>c.key===id.split(':')[0]),ques=id=>{const[k,n]=id.split(':');return BANK[k]?.find(q=>q.n==n)};
+const name=c=>c.y?`${c.y} 年${GROUPS[c.g].t.slice(2)==='統測'?'商管專一':c.s}`:c.s;
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+async function load(c){if(!BANK[c.key])await script(c.key+'.js');if(!BANK[c.key])throw Error(c.key);if(!c.flow&&!['mine','my'].includes(c.g)){c.flow=1;await script(c.key+'.flow.js').catch(()=>{})}}
+const opts=q=>q.choices||'ABCD';
+function point(q,a){if(!a)return 0;if(!q.multi)return a.length===1&&q.k.includes(a)?1:0;const n=opts(q).length,d=[...opts(q)].filter(c=>a.includes(c)!==q.k.includes(c)).length;return Math.max(0,1-2*d/n)}
+const r2=x=>Math.round(x*100)/100,keyText=q=>[...q.k].join(q.multi?'、':' 或 ');
+
+/* ── 共用 ── */
+function view(v,html,t){clearInterval(timer);root.dataset.t=t||g;document.body.dataset.v=v;main.innerHTML=html;$('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue(v==='home'?'--stage':'--bg').trim()}
+function say(h,body,btns=''){pop.className='';pop.innerHTML=`<h2>${h}</h2><p>${body}</p><div class="row">${btns}<button class="btn" data-close>關閉</button></div>`;if(!pop.open)pop.showModal()}
+pop.addEventListener('click',e=>{if(e.target===pop||e.target.closest('[data-close]'))pop.close()});
+const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}};
+const file=(n,t,type='text/plain')=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:type+';charset=utf-8'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)};
+const film=(k,on=true)=>GROUPS[k]?.film?`<video ${on?'class="on"':''} data-k="${k}" ${still?'':'autoplay'} muted loop playsinline preload="${on?'auto':'none'}" poster="art/${GROUPS[k].film}.webp" src="art/${GROUPS[k].film}.mp4" aria-hidden="true"></video>`:'';
+const big=on=>{root.classList.toggle('big',on);$('#big').textContent=on?'一般字體':'放大字體';$('#big').setAttribute('aria-pressed',on);save('big',on)};
+$('#big').onclick=()=>{big(!root.classList.contains('big'));if(document.body.dataset.v==='quiz')show(true)};big(read('big',false));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
+const go=h=>{if(location.hash===h||(!h&&!location.hash))route();else location.hash=h};
+
+/* ── 首頁 ── */
+const PROMPT=`請把我提供的內容，改寫成選擇題，嚴格照下面的格式輸出，不要加其他說明，也不要用表格或 Markdown。
+
+題目文字
+A 選項一
+B 選項二
+C 選項三
+D 選項四
+答案：B
+解析：為什麼 B 對，其他選項錯在哪裡
+
+規則：
+1. 每一題之間空一行。
+2. 選項 2 到 5 個，用 A、B、C、D、E 開頭。
+3. 複選題的答案寫成「答案：AC」。
+4. 題目與答案必須能從我提供的內容找到依據；內容沒有的，不要自己編。
+5. 出 10 題，由易到難。
+
+我的內容如下：
+`;
+const SAMPLE=`台灣最高的山是哪一座？
+A 雪山
+B 玉山
+C 合歡山
+D 阿里山
+答案：B
+解析：玉山主峰海拔 3,952 公尺，是台灣最高峰。
+
+下列哪些是質數？
+A 2
+B 9
+C 11
+D 15
+答案：AC
+解析：9 可以被 3 整除，15 可以被 3 和 5 整除。`;
 function home(){
- if(lock)return
- g=null;main.style.cssText=''
- let cards=Object.entries(groups).filter(([k])=>!offlineKit||offlineKit===k).map(([k,[title,desc,ink,tint,path]])=>`<button class="card" style="${shades(k)}" onclick="openGroup('${k}')"><div class="spread"><span class="symbol"><svg viewBox="0 0 24 24"><path d="${path}"/></svg></span><span class="count">${sum(data(k))} 題</span></div><h2>${title}</h2><div class="sub">${years(k).at(-1)}–115 年 · ${desc}</div><div class="spread go"><span>${resume[k]?'繼續練習':'進入題庫'}</span> <span>⟶</span></div></button>`).join('')
- show(`<section class="hero"><div><div class="eyebrow">歷屆試題　／　選擇題練習</div><h1>石頭哥考古題</h1><p>從五題開始，陪孩子讀懂每個選擇。</p></div><img src="cover.svg" alt=""></section><div class="spread section"><h2>選擇考試</h2><span class="sub">${CAT.length} 份試卷 · ${sum(CAT).toLocaleString()} 題</span></div><section class="cards">${cards}</section><div class="section sub">免登入 · 支援離線練習 · 可查看錯題與作答紀錄</div>${offlineKit?link(baseURL,'開啟全部線上題庫'):''}`)
-}
-function openGroup(k){if(lock)return;g=k;y=115;subject=g==='business'?'商管專一':'國文';mode=5;skip=false;only=false;main.style.cssText=shades(g);setup(true)}
-const current=()=>data(g).find(c=>c.y===y&&c.s===subject)
-function setYear(v){y=+v;only=false;setup()}
-function setSubject(v){subject=v;only=false;setup()}
-function setMode(v){mode=+v;setup()}
-const title=c=>c.y+' 年 '+c.s
-function setup(top=false){
- let c=current(),n=Object.keys(wrong).filter(k=>k.startsWith(g+'/')).length,r=resume[g]
- let h=hist[g]||[]
- show(`<div class="stage">${btn('← 全部考試','home()','link')}<div class="banner"><div class="spread"><h1>${groups[g][0]}</h1><b>${sum(data(g))} 題</b></div>${groups[g][1]} · 選擇題</div>
- ${r?'<div class="panel spread"><span>'+title(CAT.find(c=>c.key===r.ids[0].split(":")[0]))+' · 已答 '+Object.keys(r.answers).length+' / '+r.ids.length+'</span>'+btn('繼續上次','start(2)','primary')+'</div>':''}
- <section class="panel"><div class="spread"><h2>選擇試卷</h2><span class="tag">${c.n} 題</span></div>
- <h3>年度</h3><div class="row">${years(g).map(v=>choose(v,'setYear',y===v,v+' 年')).join('')}</div>
- ${g==='business'?'':'<h3>科目</h3><div class="row">'+['國文','社會','自然'].map(s=>choose(s,'setSubject',s===subject)).join('')+'</div>'}
- <h3>練習方式</h3><div class="row">${[5,10,0].map(v=>choose(v,'setMode',mode===v,v?'隨機 '+v+' 題':'整卷依序')).join('')}</div>
- <label class="inline"><input type="checkbox" ${skip?'checked':''} onchange="skip=this.checked">略過圖表題（依版面估計）</label>
- <label class="inline"><input type="checkbox" ${only?'checked':''} onchange="only=this.checked" ${c.draft?'':'disabled'}>只練有解析的題目（${c.draft} 題）</label>
- <p class="sub">每題 1 分，未答 0 分。${g==='gsat'?'多選依錯誤選項數部分給分。':''}練習成績不換算正式級分。</p>
- <div class="actions">${btn('開始練習 →','start(0)','primary')}${btn('本區錯題重練 · '+n,'start(1)','',!n)}</div><p id="msg" role="status"></p></section>
- <section class="panel"><h2>家長查看紀錄</h2>${h.length?h.slice(0,10).map(b=>'<p class="spread"><span>'+esc(b.name)+' · '+esc(b.date)+'</span><b>'+b.score+' / '+b.n+' 分</b></p>').join(''):'<p class="sub">交卷後會在這裡顯示最近 10 次練習成績。</p>'}</section>
- <section class="panel"><h2>離線練習</h2>${local?'已使用解壓縮的電腦版。':`<p>只下載${groups[g][0]}，約 ${{cap:52,gsat:65,business:7}[g]} MB。</p><div class="row">${btn('下載此區離線題庫','downloadGroup()','primary')}${link(repo+'/releases/latest/download/'+g+'.zip','電腦版 ZIP')}</div><p id="dl" role="status"></p>`}<div>${link(g+'/SOURCES.md','試題出處與使用說明')}</div></section></div>`,top)
- if(!local&&navigator.serviceWorker?.controller&&window.caches)caches.open(CACHE).then(c=>c.match(g+'/complete')).then(x=>{if(x&&$('dl'))$('dl').textContent='已下載，可離線作答。'}).catch(()=>{})
-}
-function load(c){
- if(BANK[c.key])return Promise.resolve()
- return new Promise((ok,no)=>{let s=document.createElement('script');s.src=c.key+'.js';s.onload=()=>BANK[c.key]?ok():no();s.onerror=no;document.head.append(s)})
-}
-function resolve(id){let [k,n]=id.split(':');return BANK[k].find(b=>b.n==n)}
-function persist(){resume[g]=run;save('resume',resume)}
-async function start(kind){
- if(lock)return
- if(kind!==2&&resume[g]&&!confirm('開始新練習會取代本區尚未交卷的進度，確定繼續？'))return
- let c=current(),ids=kind===2?resume[g].ids:kind===1?Object.keys(wrong).filter(k=>k.startsWith(g+'/')):null
- lock=true
- try{
- await Promise.all((ids?CAT.filter(t=>ids.some(id=>id.startsWith(t.key+':'))):[c]).map(load))
- if(!ids){ids=BANK[c.key].filter(q=>(!only||q.e)&&(!skip||!c.diagram.includes(q.n))).map(q=>c.key+':'+q.n)
- if(mode){for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}ids=ids.slice(0,mode)}}
- if(!ids.length){dialog('沒有符合篩選的題目，請調整條件。');return}
- run=kind===2?resume[g]:{ids,answers:{},i:0,name:kind===1?'跨卷錯題':title(c)}
- review=false;persist();render()
- }catch(err){dialog('無法開啟這份試卷，請確認網路或重新下載題庫。');console.error(err)}
- finally{lock=false}
-}
-const options=q=>q.choices||'ABCD'
-function point(q,a){
- if(!a)return 0
- if(!q.multi)return q.k.includes(a)&&a.length===1?1:0
- const diff=[...options(q)].filter(c=>a.includes(c)!==q.k.includes(c)).length
- return Math.max(0,1-2*diff/options(q).length)
-}
-const round=x=>Math.round(x*100)/100
-function grid(){return '<div class="grid">'+run.ids.map((id,i)=>{let a=run.answers[id],q=resolve(id);return btn(i+1,'go('+i+')',(i===run.i?'now ':'')+(review?point(q,a)===1?'good':'bad':a?'done':''))}).join('')+'</div>'}
-function go(i){run.i=i;if(!review)persist();render()}
-function pick(v){if(review)return
- let id=run.ids[run.i],q=resolve(id),a=run.answers[id]||''
- let ans=q.multi?(a.includes(v)?a.replace(v,''):[...a,v].sort().join('')):a===v?'':v
- if(ans)run.answers[id]=ans;else delete run.answers[id]
- persist()
- document.querySelectorAll('.keys button').forEach(b=>{b.classList.toggle('selected',ans.includes(b.textContent));b.setAttribute('aria-pressed',ans.includes(b.textContent))})
- $('answered').textContent=Object.keys(run.answers).length;$('grid').innerHTML=grid()
-}
-function zoom(path){pop.className='zoom';pop.innerHTML=btn('關閉大圖','pop.close()','primary')+'<img src="'+path+'" alt="放大題圖">';pop.showModal();pop.scrollTo(0,0)}
-function pic(v,alt){if(!v)return '';let src=g+'/img/'+v[0];return '<div class="wrap"><img class="paper" src="'+src+'" alt="'+alt+'，點擊放大" tabindex="0" onclick="zoom(this.src)" onkeydown="if(event.key===\'Enter\')zoom(this.src)" onerror="this.alt=\'圖片未載入，請連網重新整理\'"></div>'}
-function explain(q,a){
- let e=q.e,right=q.multi?q.k.split('').join('、'):q.k.split('').join(' 或 ')
- let text='<div class="advice"><b>你的答案 '+(a||'未作答')+'　正解 '+right+'　'+round(point(q,a))+' 分</b>'
- if(q.multi)text+='<p>漏選 '+([...q.k].filter(c=>!a.includes(c)).join('、')||'無')+'　多選 '+([...a].filter(c=>!q.k.includes(c)).join('、')||'無')+'</p>'
- if(e)text+='<h3>'+esc(e.concept)+'</h3><small>AI 整理，非官方解析</small><ol>'+e.steps.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>'+Object.entries(e.options).map(([k,t])=>'<p><b>'+k+'　</b>'+esc(t)+'</p>').join('')+(e.trap?'<p><b>容易誤判　</b>'+esc(e.trap)+'</p>':'')
- else text+='<p>解析整理中</p>'
- return text+'</div>'
-}
-function render(){
- let {i,ids,answers}=run,id=ids[i],q=resolve(id),a=answers[id]||'',c=CAT.find(c=>c.key===id.split(':')[0]),last=i===ids.length-1
- show(`<div class="stage"><div class="spread">${btn(review?'← 成績':'← 暫停練習',review?'result()':'setup(true)','link')}<b>${i+1} / ${ids.length}　已答 <span id="answered">${Object.keys(answers).length}</span></b></div><div class="bar"><div style="width:${100*(i+1)/ids.length}%"></div></div>
- <section class="panel"><div class="spread"><b>${title(c)} · 原卷第 ${q.n} 題</b><span class="tag">${q.multi?'多選':'單選'}</span></div>
- <div class="question">${q.r?'<p>'+esc(q.r)+'</p>':''}${pic(q.ir,'共用題組')}${pic(q.ie,'附表')}${q.ib?(q.plain?'<div class="readable"><p>'+esc(q.plain[0])+'</p>'+q.plain.slice(1).map((s,j)=>'<p><b>'+options(q)[j]+'.</b> '+esc(s)+'</p>').join('')+'</div><details class="facsimile"><summary>查看原題圖片（以原圖為準）</summary>'+pic(q.ib,'試題')+'</details>':pic(q.ib,'試題')):('<p>'+esc(q.s)+'</p>'+q.o.map((s,j)=>'<p>'+options(q)[j]+'. '+esc(s)+'</p>').join(''))}</div>
- <div class="keys">${[...options(q)].map(v=>btn(v,'pick('+arg(v)+')',review?q.k.includes(v)?'good':a.includes(v)?'bad':'':a.includes(v)?'selected':'',review)).join('')}</div>
- ${review?explain(q,a):'<small>再點一次可取消。點題圖可放大。'+(q.multi?'每錯一個選項扣 2/'+options(q).length+' 分，最低 0 分。':'')+'</small>'}
- <div class="actions">${btn('上一題','go('+(i-1)+')','',!i)}${btn(review?'看成績':'交卷',review?'result()':'finish()',last?'primary':'')}${last?'':btn('下一題 →','go('+(i+1)+')','primary')}</div><p>${link(q.u+'#page='+q.p,'官方原卷 PDF 第 '+q.p+' 頁')}</p></section><section class="panel"><b>練習順序</b><div id="grid">${grid()}</div></section></div>`)
-}
-function finish(){dialog('<h2>確認交卷</h2><p>還有 '+(run.ids.length-Object.keys(run.answers).length)+' 題未答，空白將計為 0 分。</p>'+btn('確認交卷','submitRun()','primary'))}
-function submitRun(){
- if(review)return;pop.close();review=true;delete resume[g];save('resume',resume)
- let score=0
- for(let id of run.ids){let v=point(resolve(id),run.answers[id]);score+=v;if(v===1)delete wrong[id];else wrong[id]=1}
- save('wrong',wrong)
- run.score=round(score);hist[g]=[{name:run.name,score:run.score,n:run.ids.length,date:new Date().toLocaleDateString('zh-TW')},...(hist[g]||[])].slice(0,10)
- save('history',hist);result()
-}
-function result(){
- let misses=run.ids.filter(id=>point(resolve(id),run.answers[id])<1)
- show(`<div class="stage"><div class="banner"><b>${run.name} · 練習成績</b><h1>${run.score} / ${run.ids.length} 分</h1><p>全對 ${run.ids.length-misses.length} 題 · 待訂正 ${misses.length} 題</p></div><section class="panel"><h2>逐題訂正</h2><p>點選題次查看答案與解析。橘色代表未得滿分。</p>${grid()}<div class="actions">${btn('回到選卷','setup(true)')}${btn('本次錯題重練','retry()','primary',!misses.length)}</div></section></div>`)
-}
-function retry(){run={ids:run.ids.filter(id=>point(resolve(id),run.answers[id])<1),i:0,name:'本次錯題',answers:{}};review=false;persist();render()}
-const CACHE='stone-exams-v1'
-if(!local&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})
-async function downloadGroup(){
- if(lock)return
- const k=g,target=$('dl');lock=true
- try{
- if(!navigator.serviceWorker?.controller)throw Error()
- const c=await caches.open(CACHE),ls=data(k)
- await Promise.all(ls.map(load))
- const urls=new Set(ls.map(t=>t.key+'.js'))
- for(let t of ls)for(let b of BANK[t.key])for(let field of ['ib','ir','ie'])if(b[field])urls.add(k+'/img/'+b[field][0])
- let all=[...urls]
- for(let i=0;i<all.length;i+=6){target.textContent='下載中 '+i+' / '+all.length;await Promise.all(all.slice(i,i+6).map(async u=>{if(!await c.match(u))await c.add(u)}))}
- await c.put(k+'/complete',new Response('ok'));target.textContent='已下載，可離線作答。'
- }catch{target.textContent='下載尚未完成。請確認網路與可用空間，重新整理後再試。'}finally{lock=false}
-}
-home()
+ if(!GK.includes(g))g=GK[0];const o=GROUPS;
+ view('home',`<section class="stage ${o[g].film?'':'plain'}" aria-label="選擇考試"><div class="film">${GK.map(k=>film(k,k===g)).join('')}</div><div class="w say"><h1 id="ht"></h1><p id="hl"></p><p id="hs"></p><button class="btn hot" id="hg">開始練習</button></div></section>
+ <div class="w"><div class="tabs" role="tablist" ${GK.length<2?'hidden':''}>${GK.map(k=>`<button role="tab" data-k="${k}">${o[k].film?`<img src="art/${o[k].film}.webp" alt="">`:''}<span><b>${o[k].t}</b><small>${sum(papers(k)).toLocaleString()} 題</small></span><i></i></button>`).join('')}</div></div>
+ ${mine.length?`<section class="w sec"><h2>我的題庫</h2><p class="lead">您自己出的 ${mine.length} 份題庫，共 ${sum(papers('mine'))} 題。</p><div class="row" style="margin-top:1.2rem"><button class="btn hot" id="hm">開始練習</button><a class="btn" href="#make">再出一份</a></div></section>`:''}
+ ${STARTER?'<section class="w sec" id="code"><h2>換成您的題目</h2><p class="lead">用記事本打開「my-bank.js」，照著範例改題目，存檔後重新整理這一頁就會更新。</p></section>':`<section class="w sec" id="code"><h2>拿回去，改成自己的</h2><p class="lead">題庫和程式碼全部公開、免費。您可以直接出題，也可以整包帶走，改成自己家的版本。</p>
+ <div class="two"><ol class="steps">
+ <li><h3>不寫程式，自己出題</h3><p>貼上文字就變成練習題，可以用連結傳給孩子。</p><div class="row"><a class="btn hot" href="#make">開始出題</a></div></li>
+ <li><h3>下載空白範本</h3><p>檔案很小。用記事本改「my-bank.js」，再點兩下 index.html 就能用。</p><div class="row"><a class="btn" href="${LOCAL?SITE:''}starter.zip" download>下載空白範本</a></div></li>
+ <li><h3>下載全部題庫和程式碼</h3><p>三種考試、網頁、題庫全部都在裡面，約 130 MB，建議用電腦下載。</p><div class="row"><a class="btn" href="${REPO}/archive/refs/heads/main.zip">下載全部</a><a class="btn" href="${REPO}">在 GitHub 上看</a></div></li></ol>
+ <div class="sheet">${esc(SAMPLE.split('\n\n')[0]).replace(/^(答案|解析)：/gm,'<b>$1：</b>')}
+
+<b>↑ 這樣寫，就是一題</b></div></div></section>
+ <section class="w sec"><h2>裝到手機，沒網路也能練</h2><div class="two"><ol class="steps"><li><h3>加到主畫面</h3><p>iPhone：用 Safari 打開，按「分享」，選「加入主畫面」。<br>Android：用 Chrome 打開，按右上角選單，選「安裝應用程式」。</p><div class="row"><button class="btn" id="ins" ${installer?'':'hidden'}>立即安裝</button></div></li><li><h3>下載要練的那一種考試</h3><p>進入考試後，按「下載離線題庫」。只會下載您選的那一種。</p></li></ol><ol class="steps"><li><h3>電腦離線版</h3><p>下載後解壓縮，點兩下 index.html。</p><div class="row">${Object.keys(GROUPS).filter(k=>GROUPS[k].mb).map(k=>`<a class="btn" href="${REPO}/releases/latest/download/${k}.zip">${GROUPS[k].t}（${GROUPS[k].mb} MB）</a>`).join('')}</div></li></ol></div></section>`}`);
+ const pick=(k,auto)=>{g=k;root.dataset.t=k;$('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue('--stage').trim();$('#ht').textContent=o[k].t;$('#hl').textContent=o[k].line;$('#hs').textContent=o[k].sub;$('#hg').textContent=resume[k]?'繼續上次的練習':'開始練習';
+  main.querySelectorAll('.film video').forEach(v=>{const on=v.dataset.k===k;v.classList.toggle('on',on);if(on&&!still){v.currentTime=0;v.play().catch(()=>{})}else v.pause()});
+  main.querySelectorAll('.tabs button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.k===k);b.classList.remove('run');if(auto&&b.dataset.k===k){void b.offsetWidth;b.classList.add('run')}});
+  const n=GK[(GK.indexOf(k)+1)%GK.length],nv=main.querySelector(`.film video[data-k="${n}"]`);if(nv)setTimeout(()=>nv.preload='auto',2500)};
+ const auto=!still&&GK.length>1;pick(g,auto);if(auto)timer=setInterval(()=>{if(document.hidden||scrollY>500)return;pick(GK[(GK.indexOf(g)+1)%GK.length],true)},9000);
+ main.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{clearInterval(timer);if(b.dataset.k===g&&b.getAttribute('aria-selected')==='true'&&!b.classList.contains('run'))go('#'+g);else pick(b.dataset.k,false)});
+ $('#hg').onclick=()=>go('#'+g);if($('#hm'))$('#hm').onclick=()=>go('#mine');if($('#ins'))$('#ins').onclick=async()=>{await installer?.prompt();installer=null;$('#ins').hidden=true}}
+
+/* ── 選卷 ── */
+const cur=()=>papers(g).filter(c=>(!year||c.y===year)&&(!subj||c.s===subj));
+function setup(){
+ const G=GROUPS[g],ys=yearsOf(g),ss=subjOf(g),flat=!ys.length;if(flat)year=0;else if(year&&!ys.includes(year))year=ys[0];if(subj&&!ss.includes(subj))subj='';if(!flat&&!subj&&ss.length>1)subj=ss[0];if(flat&&!subj)subj=ss[0];if(!year&&!flat&&!mode)mode=10;
+ const cs=cur(),n=sum(cs),dr=cs.reduce((a,c)=>a+c.draft,0),w=Object.keys(wrong).filter(i=>i.startsWith(g+'/')&&paperOf(i)),R=resume[g]&&resume[g].ids.every(i=>paperOf(i))?resume[g]:null,h=hist[g]||[],b=(v,k,t,on,d='')=>`<button data-${k}="${esc(v)}" aria-pressed="${on}" ${d}>${esc(t)}</button>`;if(!dr)sol=false;
+ const full=ys.length?year:true,cnt=mode?Math.min(mode,n):n;
+ view('setup',`<div class="band ${G.film?'':'plain'}">${G.film?`<div class="film">${film(g)}</div>`:''}<div class="w in"><h1>${G.t}</h1><p>${G.sub}</p></div></div>
+ <div class="w pan"><section class="set">${R?`<button class="btn hot go" id="rs" style="margin:0 0 1.6rem">繼續上次：${esc(R.name)}，第 ${R.i+1} / ${R.ids.length} 題</button>`:''}
+ ${flat?'':`<h2>年度</h2><div class="seg y">${ys.map(y=>b(y,'y',y+' 年',y===year)).join('')}${b(0,'y','全部混合',!year)}</div>`}
+ ${ss.length>1?`<h2>${flat?'題庫':'科目'}</h2><div class="seg">${ss.map(s=>b(s,'s',s,s===subj)).join('')}</div>`:''}
+ <h2>題數</h2><div class="seg n">${[5,10,20].map(m=>b(m,'m',m+' 題',mode===m)).join('')}${b(0,'m','整份',!mode,full?'':'disabled')}</div>
+ <div style="margin-top:1rem"><label class="chk"><input type="checkbox" id="inst" ${inst?'checked':''}>每答一題就看答案</label>${cs.some(c=>c.diagram.length)?`<label class="chk"><input type="checkbox" id="skip" ${skip?'checked':''}>先略過圖表題</label>`:''}${dr<n?`<label class="chk"><input type="checkbox" id="sol" ${sol?'checked':''} ${dr?'':'disabled'}>只練有解析的題目（${dr} 題）</label>`:''}</div>
+ <button class="btn go ${R?'':'hot'}" id="st">開始練習 ${cnt} 題</button><p class="note" id="ms" role="status">${g==='gsat'?'多選題每錯一個選項扣 2/選項數 分，最低 0 分。練習分數不換算級分。':''}</p></section>
+ <aside class="side"><h2>錯題本</h2><p>${w.length?`累積 ${w.length} 題，答對就會移出。`:'答錯的題目會自動收進來。'}</p><div class="row" style="margin-top:.7rem"><button class="btn" id="wr" ${w.length?'':'disabled'}>練錯題</button></div>
+ <h2>練習紀錄</h2>${h.length?`<ul class="log">${h.slice(0,6).map(x=>`<li><span>${esc(x.name)}<br><small class="note">${esc(x.date)}</small></span><b>${x.score} / ${x.n}</b></li>`).join('')}</ul>`:'<p>交卷後，成績會出現在這裡。</p>'}
+ ${G.mb&&!LOCAL?`<h2>離線練習</h2><p id="dl">約 ${G.mb} MB，建議連 Wi-Fi 再下載。</p><div class="row" style="margin-top:.7rem"><button class="btn" id="dn">下載離線題庫</button></div>`:''}
+ ${G.mb?`<h2>試題出處</h2><p><a href="${LOCAL?REPO+'/blob/main/':''}${g}/SOURCES.md">查看來源清單</a></p>`:g==='mine'?'<h2>管理題庫</h2><p><a href="#make">修改、分享或刪除</a></p>':''}</aside></div>`);
+ const on=(s,f)=>main.querySelectorAll(s).forEach(x=>x.onclick=()=>{const y=scrollY;f(x.dataset);setup();scrollTo(0,y)});
+ on('[data-y]',d=>{year=+d.y;if(!year&&!mode)mode=10});on('[data-s]',d=>subj=d.s);on('[data-m]',d=>mode=+d.m);
+ $('#inst').onchange=e=>{inst=e.target.checked;save('inst',inst)};if($('#skip'))$('#skip').onchange=e=>skip=e.target.checked;if($('#sol'))$('#sol').onchange=e=>sol=e.target.checked;
+ $('#st').onclick=()=>begin('new');$('#wr').onclick=()=>begin('wrong');if(R)$('#rs').onclick=()=>begin('resume');if($('#dn')){$('#dn').onclick=download;caches?.open(STORE).then(c=>c.match(g+'/complete')).then(x=>{if(x&&$('#dl')){$('#dl').textContent='已下載，沒有網路也能練。';$('#dn').textContent='重新下載'}}).catch(()=>{})}}
+async function begin(kind,ids){
+ if(busy)return;const ms=t=>{if($('#ms'))$('#ms').textContent=t};
+ if(kind==='new'||kind==='wrong'){if(resume[g]&&!confirm('上次還沒做完的練習會被取代，要開始新的嗎？'))return}
+ busy=true;try{
+  let nm;if(kind==='resume'){run=resume[g];ids=run.ids}else if(kind==='wrong'){ids=Object.keys(wrong).filter(i=>i.startsWith(g+'/')&&paperOf(i));nm='錯題本'}
+  const cs=ids?CAT.filter(c=>ids.some(i=>i.startsWith(c.key+':'))):cur();ms('正在打開題目…');await Promise.all(cs.map(load));
+  if(kind!=='resume'){
+   if(!ids){ids=cs.flatMap(c=>BANK[c.key].filter(q=>(!sol||q.e)&&(!skip||!c.diagram.includes(q.n))).map(q=>c.key+':'+q.n));nm=year||g==='mine'||g==='my'?name(cs[0]):`${subj||GROUPS[g].t} 混合`}
+   ids=ids.filter(ques);if(!ids.length){ms('這個條件下沒有題目，請換一個年度或取消勾選。');return}
+   if(kind==='wrong'||(kind==='new'&&mode)){for(let i=ids.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[ids[i],ids[j]]=[ids[j],ids[i]]}ids=ids.slice(0,kind==='wrong'?10:mode)}
+   run={ids,answers:{},i:0,name:nm||'錯題重練',inst,seen:{}}}
+  run.seen??={};review=false;keep();if(location.hash!=='#quiz')location.hash='#quiz';else show()
+ }catch(e){console.error(e);ms('題目打不開。請檢查網路，再試一次。')}finally{busy=false}}
+const keep=()=>{resume[g]=run;save('resume',resume)};
+
+/* ── 題目圖片重排：把文字切塊放大，手機也看得清楚 ── */
+function flow(im,src,wide){
+ const F=FLOW[im[0]];if(!F)return `<img src="${src}" width="${im[1]}" height="${im[2]}" alt="題目原圖，點一下放大" data-zoom>`;
+ const[W,H,P,L]=F,u=parseFloat(getComputedStyle(root).fontSize)*1.13,s=u/P,f=x=>+x.toFixed(2);let h='',open=false;
+ for(const[t,a,z,x]of L){
+  if(t===1){if(open)h+='</p>';open=false;const w=x[1]-x[0],hh=z-a,px=Math.min(wide,Math.max(w*s*1.02,Math.min(wide,w*.62)));h+=`<u style="width:${f(px)}px;aspect-ratio:${w}/${hh};background-size:${f(W/w*100)}% auto;background-position:${f(W>w?x[0]/(W-w)*100:0)}% ${f(H>hh?a/(H-hh)*100:0)}%"></u>`;continue}
+  if(t===0||!open){if(open)h+='</p>';h+='<p>';open=true}
+  for(let i=0;i<x.length;i+=2){const x0=x[i],x1=x[i+1],gap=i+2<x.length?x[i+2]-x1:P*.12;h+=`<i style="width:${f((x1-x0)*s)}px;height:${f((z-a)*s)}px;margin-right:${f(Math.min(gap,P*2.2)*s)}px;background-position:${f(-x0*s)}px ${f(-a*s)}px"></i>`}}
+ if(open)h+='</p>';return `<div class="flow" data-zoom style="--im:url('${src}');--bs:${f(W*s)}px" role="img" aria-label="題目，點一下看原圖">${h}</div>`}
+
+/* ── 作答 ── */
+const text=q=>q.o?q:q.plain?{s:q.plain[0],o:q.plain.slice(1)}:null;
+function show(stay){
+ const id=run.ids[run.i],q=ques(id),c=paperOf(id),a=run.answers[id]||'',n=run.ids.length,last=run.i===n-1,open=review||run.seen[id],T=q.s?q:null,O=opts(q),did=run.ids.filter(i=>run.answers[i]).length,dir=c.g+'/img/',wide=Math.min(780,innerWidth-40)-40;
+ const cls=l=>open?(q.k.includes(l)?'ok':a.includes(l)?'no':''):a.includes(l)?'sel':'',y=scrollY;
+ view('quiz',`<div class="bar"><div class="nar sp"><button id="out">‹ ${review?'成績':'離開'}</button><span>${run.i+1} / ${n}</span><button id="end">${review?'看成績':'交卷'}</button></div><i><b style="width:${(run.i+1)/n*100}%"></b></i></div>
+ <article class="nar q"><div class="id"><span>${esc(name(c))}${c.y?`・第 ${q.n} 題`:''}</span><span>${q.multi?'多選題':'單選題'}</span></div>
+ ${q.r?`<div class="paper"><p class="cap">題組資料</p><p class="stem">${esc(q.r)}</p></div>`:''}${q.ir?`<div class="paper"><p class="cap">題組資料</p>${flow(q.ir,dir+q.ir[0],wide)}</div>`:''}${q.ie?`<div class="paper"><p class="cap">附表</p>${flow(q.ie,dir+q.ie[0],wide)}</div>`:''}
+ <div class="paper">${T?`<p class="stem">${esc(T.s)}</p>`:flow(q.ib,dir+q.ib[0],wide)}${q.ib&&!T?'<button class="see" data-zoom-first>看原卷圖片</button>':''}</div>
+ ${T?`<div class="ops">${[...O].map((l,i)=>`<button data-l="${l}" class="${cls(l)}" aria-pressed="${a.includes(l)}" ${open?'disabled':''}><strong>${l}</strong><span>${esc(T.o[i])}</span>${open&&q.k.includes(l)?'<small>正解</small>':open&&a.includes(l)?'<small>您選的</small>':''}</button>`).join('')}</div>`:''}
+ ${open?explain(q,a,c):''}
+ <div class="cells" aria-label="題號">${run.ids.map((i,k)=>{const Q=ques(i),A=run.answers[i];return `<button data-i="${k}" class="${k===run.i?'now ':''}${review||run.seen[i]?(point(Q,A)===1?'ok':'no'):A?'did':''}" aria-label="第 ${k+1} 題">${k+1}</button>`}).join('')}</div></article>
+ <div class="dock"><div class="nar">${T?'':`<div class="keys" role="group" aria-label="選答案">${[...O].map(l=>`<button data-l="${l}" class="${cls(l)}" aria-pressed="${a.includes(l)}" ${open?'disabled':''}>${l}</button>`).join('')}</div>`}<div class="nx"><button class="btn" id="pv" ${run.i?'':'disabled'}>上一題</button><button class="btn ${a||open?'hot':''}" id="nx">${!open&&run.inst&&q.multi&&a?'看答案':last?(review?'看成績':'完成，看成績'):open||a?'下一題':'先跳過'}</button></div></div></div>`,g);
+ main.querySelectorAll('[data-l]:not(:disabled)').forEach(b=>b.onclick=()=>{const l=b.dataset.l,v=q.multi?(a.includes(l)?a.replace(l,''):[...a,l].sort().join('')):l;if(v)run.answers[id]=v;else delete run.answers[id];if(run.inst&&!q.multi)run.seen[id]=1;keep();show(true);if(run.seen[id])reveal()});
+ main.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{run.i=+b.dataset.i;if(!review)keep();show()});
+ main.querySelectorAll('[data-zoom],[data-zoom-first]').forEach(e=>e.onclick=()=>{const p=e.closest('.paper'),x=p.querySelector('[data-zoom]'),s=x.src||x.style.getPropertyValue('--im').slice(5,-2);pop.className='zoom';pop.innerHTML=`<button class="btn" data-close>關閉</button><div style="margin-top:.6rem"><img src="${s}" alt="原卷圖片"></div>`;pop.showModal()});
+ $('#pv').onclick=()=>{run.i--;if(!review)keep();show()};
+ $('#nx').onclick=()=>{if(!open&&run.inst&&q.multi&&a){run.seen[id]=1;keep();show(true);reveal();return}if(last)review?result():hand();else{run.i++;if(!review)keep();show()}};
+ $('#out').onclick=()=>review?result():go('#'+g);$('#end').onclick=()=>review?result():hand();scrollTo(0,stay?y:0)}
+const reveal=()=>{const x=$('.ex')?.getBoundingClientRect();if(!x)return;const low=innerHeight-$('.dock').offsetHeight-14,d=Math.min(x.bottom-low,x.top-74);if(d>0)scrollBy({top:d,behavior:still?'auto':'smooth'})};
+function explain(q,a,c){
+ const p=point(q,a),e=q.e;let h=`<section class="ex"><h3 class="${p===1?'y':'n'}">${!a?'這題沒有作答':p===1?'答對了':p?`部分答對，得 ${r2(p)} 分`:'答錯了'}，正確答案是 ${keyText(q)}</h3>`;
+ if(e?.note)h+=`<h4>解析</h4><p style="white-space:pre-line">${esc(e.note)}</p>`;
+ else if(e){h+=e.concept?`<h4>考點</h4><p>${esc(e.concept)}</p>`:'';h+=e.steps?.length?`<h4>解題步驟</h4><ol>${[].concat(e.steps).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'';const o=Object.entries(e.options||{});h+=o.length?`<h4>逐項判斷</h4><ul>${o.map(([k,t])=>`<li><b>${k}</b>　${esc(t)}</li>`).join('')}</ul>`:'';h+=e.trap?`<h4>容易誤判</h4><p>${esc(e.trap)}</p>`:'';h+='<p class="note" style="margin-top:1rem">解析由 AI 整理，尚未經教師核定，請以官方公告為準。</p>'}
+ else h+='<p style="margin-top:.6rem">這題的解析還在整理中。可以先對照原卷，找出支持答案的句子。</p>';
+ return h+(q.u?`<p class="note"><a href="${esc(q.u)}#page=${q.p}" target="_blank" rel="noopener">官方原卷第 ${q.p} 頁</a></p>`:'')+'</section>'}
+function hand(){const m=run.ids.filter(i=>!run.answers[i]).length;if(m){say('要交卷嗎？',`還有 ${m} 題沒有作答，會算 0 分。`,'<button class="btn hot" id="yes">交卷</button>');$('#yes').onclick=()=>{pop.close();finish()}}else finish()}
+function finish(){let s=0;for(const i of run.ids){const p=point(ques(i),run.answers[i]);s+=p;if(p===1)delete wrong[i];else wrong[i]=1}run.score=r2(s);review=true;delete resume[g];save('resume',resume);save('wrong',wrong);hist[g]=[{name:run.name,score:run.score,n:run.ids.length,date:new Date().toLocaleDateString('zh-TW')},...(hist[g]||[])].slice(0,20);save('history',hist);result()}
+function result(){const bad=run.ids.filter(i=>point(ques(i),run.answers[i])<1),n=run.ids.length;
+ view('result',`<div class="nar" style="padding-block:1.6rem 0"><h2>${esc(run.name)}</h2><p class="score">${run.score}<small> / ${n} 分</small></p><p style="margin-top:.8rem">${bad.length?`答對 ${n-bad.length} 題，還有 ${bad.length} 題可以再練。按題號看解析。`:'全部答對了。'}</p><div class="cells">${run.ids.map((i,k)=>`<button data-i="${k}" class="${bad.includes(i)?'no':'ok'}" aria-label="第 ${k+1} 題，${bad.includes(i)?'未得滿分':'答對'}">${k+1}</button>`).join('')}</div><div class="row" style="margin-top:1.6rem">${bad.length?`<button class="btn hot" id="rt">重練這 ${bad.length} 題</button>`:''}<button class="btn ${bad.length?'':'hot'}" id="bk">再選一回</button></div></div>`,g);
+ main.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{run.i=+b.dataset.i;show()});if(bad.length)$('#rt').onclick=()=>begin('retry',bad);$('#bk').onclick=()=>go('#'+g);scrollTo(0,0)}
+
+/* ── 自己出題 ── */
+const toText=qs=>qs.map(q=>[q.s,...q.o.map((o,i)=>'ABCDE'[i]+' '+o),'答案：'+q.k,...(q.e?.note?['解析：'+q.e.note]:[])].join('\n')).join('\n\n');
+const pack=async t=>{const s=new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw')),b=new Uint8Array(await new Response(s).arrayBuffer());let x='';for(const c of b)x+=String.fromCharCode(c);return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unpack=async t=>{const b=Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()};
+let edit=null;
+function make(pre){
+ const E=pre||mine.find(b=>b.id===edit)||{name:'',qs:[]},t=pre?.text??toText(E.qs);
+ view('make',`<div class="w" style="padding-top:1.4rem"><h1 style="font-size:clamp(36px,4.6vw,60px)">自己出題</h1><p class="lead">貼上文字，就能變成練習題。只存在這台裝置，不會上傳。</p>
+ <div class="mk"><section><label for="nm">題庫名稱</label><input type="text" id="nm" maxlength="30" placeholder="例如：國二自然第三章" value="${esc(E.name)}"><label for="tx" style="margin-top:1.1rem">題目</label><textarea id="tx" spellcheck="false" placeholder="${esc(SAMPLE)}">${esc(t)}</textarea>
+ <div class="row"><button class="btn hot" id="sv">${edit?'儲存修改':'存成題庫'}</button><button class="btn" id="ex">放入範例</button><label class="btn" style="margin:0">匯入文字檔<input type="file" id="fi" accept=".txt,text/plain" hidden></label></div><p class="msg" id="mg" role="status"></p></section>
+ <aside><h2 style="font-size:1.3rem">請 AI 幫忙出題</h2><ol class="steps" style="margin-top:.8rem"><li><h3>複製提示詞</h3><p>提示詞已經寫好格式。</p><div class="row"><button class="btn" id="cp">複製提示詞</button></div></li><li><h3>貼到 ChatGPT、Claude 或 Gemini</h3><p>接著貼上課文、筆記，或拍下講義上傳。</p></li><li><h3>把結果貼回左邊的「題目」</h3><p>存檔前請自己核對答案，AI 可能會出錯。</p></li></ol>
+ ${mine.length?`<h2 style="font-size:1.3rem;margin-top:2rem">我的題庫</h2><ul class="banks" style="margin-top:.8rem">${mine.map(b=>`<li><b>${esc(b.name)}</b>　${b.qs.length} 題<div class="row"><button class="btn hot" data-go="${b.id}">練習</button><button class="btn" data-ed="${b.id}">修改</button><button class="btn" data-sh="${b.id}">分享</button><button class="btn" data-dl="${b.id}">刪除</button></div></li>`).join('')}</ul>`:''}</aside></div></div>`,'business');
+ const mg=(t,b)=>{$('#mg').textContent=t;$('#mg').className='msg'+(b?' bad':'')},find=id=>mine.find(b=>b.id===id);
+ $('#sv').onclick=()=>{const p=parseBank($('#tx').value);if(!p.qs.length&&!p.bad.length)return mg('請先貼上題目。不確定格式，可以按「放入範例」看看。',1);if(p.bad.length)return mg('有 '+p.bad.length+' 題要修正，還沒有存檔：\n'+p.bad.join('\n'),1);
+  const nm=$('#nm').value.trim()||'我的題庫 '+(mine.length+1),b=edit&&find(edit)||{id:Date.now().toString(36)};b.name=nm;b.qs=p.qs;if(!mine.includes(b))mine.unshift(b);if(!save('mine',mine))return mg('存不進去，瀏覽器空間可能滿了。請先用「分享」把文字存下來。',1);
+  for(const i of Object.keys(wrong))if(i.startsWith('mine/'+b.id+':')&&!p.qs.some(q=>q.n==i.split(':')[1]))delete wrong[i];delete resume.mine;save('resume',resume);save('wrong',wrong);edit=null;syncMine();make();mg(`已存好「${nm}」，共 ${p.qs.length} 題。`);$('#mg').scrollIntoView({block:'center'})};
+ $('#ex').onclick=()=>{if($('#tx').value.trim()&&!confirm('會蓋掉目前的文字，確定嗎？'))return;$('#tx').value=SAMPLE;mg('這是兩題範例，改成您的題目就可以。')};
+ $('#fi').onchange=async e=>{const f=e.target.files[0];if(f){$('#tx').value=await f.text();if(!$('#nm').value)$('#nm').value=f.name.replace(/\.txt$/i,'');mg('已讀入檔案，請按「存成題庫」。')}};
+ $('#cp').onclick=async e=>{await copy(PROMPT);e.target.textContent='已複製'};
+ main.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{g='mine';subj=find(b.dataset.go).name;go('#mine')});main.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{edit=b.dataset.ed;make();scrollTo(0,0)});
+ main.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const x=find(b.dataset.dl);if(!confirm(`刪除「${x.name}」？刪除後無法復原。`))return;mine=mine.filter(y=>y!==x);save('mine',mine);for(const i of Object.keys(wrong))if(i.startsWith('mine/'+x.id+':'))delete wrong[i];save('wrong',wrong);delete resume.mine;save('resume',resume);syncMine();make()});
+ main.querySelectorAll('[data-sh]').forEach(b=>b.onclick=async()=>{const x=find(b.dataset.sh),t=toText(x.qs);let url='';try{url=SITE+'#share='+await pack(x.name+'\n'+t)}catch{}const ok=url&&url.length<7000;
+  say('分享「'+esc(x.name)+'」',ok?'對方打開連結，就能把這份題庫存到自己的手機。題目都在連結裡，不會上傳。':'這份題庫比較長，請下載文字檔傳給對方，再到「自己出題」匯入。',(ok?'<button class="btn hot" id="s1">'+(navigator.share?'傳送連結':'複製連結')+'</button>':'')+'<button class="btn" id="s2">下載文字檔</button>');
+  if(ok)$('#s1').onclick=async e=>{if(navigator.share)try{await navigator.share({title:x.name,url});return}catch{}await copy(url);e.target.textContent='已複製'};$('#s2').onclick=()=>file(x.name.replace(/[\\/:*?"<>|]/g,'_')+'.txt',t)})}
+
+/* ── 離線 ── */
+async function download(){if(busy)return;const k=g,T=$('#dl');busy=true;$('#dn').disabled=true;try{if(!navigator.serviceWorker)throw 0;await Promise.race([navigator.serviceWorker.ready,new Promise((_,n)=>setTimeout(n,6e3))]);const c=await caches.open(STORE),ls=papers(k);await Promise.all(ls.map(load));const u=new Set(ls.flatMap(t=>[t.key+'.js',t.key+'.flow.js']));for(const t of ls)for(const q of BANK[t.key])for(const f of['ib','ir','ie'])if(q[f])u.add(k+'/img/'+q[f][0]);const all=[...u];for(let i=0;i<all.length;i+=8){T.textContent=`下載中，已完成 ${Math.round(i/all.length*100)}%`;await Promise.all(all.slice(i,i+8).map(async x=>{if(!/\.webp$/.test(x)||!await c.match(x))await c.add(x)}))}await c.put(k+'/complete',new Response('ok'));T.textContent='已下載，沒有網路也能練。'}catch(e){T.textContent='還沒下載完。請檢查網路和手機空間，再按一次，會接著下載。'}finally{busy=false;if($('#dn'))$('#dn').disabled=false}}
+
+/* ── 路徑 ── */
+async function route(){
+ const h=decodeURIComponent(location.hash.slice(1));if(pop.open)pop.close();
+ if(h.startsWith('share=')){try{const t=await unpack(location.hash.slice(7)),i=t.indexOf('\n');history.replaceState(null,'','#make');edit=null;make({name:t.slice(0,i),qs:[],text:t.slice(i+1)});$('#mg').textContent='這是別人分享給您的題庫，按「存成題庫」就能開始練。'}catch{location.hash='';}scrollTo(0,0);return}
+ if(h==='quiz'){if(run)return review?result():show();return go('')}
+ if(h==='make'){make();scrollTo(0,0);return}
+ if(h==='code'){home();$('#code').scrollIntoView();return}
+ if(GROUPS[h]){g=h;setup();scrollTo(0,0);return}
+ home();scrollTo(0,0)}
+addEventListener('hashchange',route);let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;if(document.body.dataset.v==='quiz')show(true)}});
+if(!LOCAL&&!STARTER&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+route();

@@ -1,0 +1,22 @@
+【三步驟，做出自己的題庫】
+
+1. 把整個壓縮檔解壓縮，所有檔案要放在同一個資料夾。
+2. 用「記事本」打開 my-bank.js，照著範例把題目換成您的，然後存檔。
+   （存檔時編碼請選 UTF-8，不然中文會變成亂碼。）
+3. 點兩下 index.html，就可以開始練習。
+
+【想改名稱】
+用記事本打開 setting.js，改「我的題庫」和下面的介紹文字。
+
+【請 AI 幫忙出題】
+到 https://whocare-lab.github.io/stone-exams/#make 按「複製提示詞」，
+貼給 ChatGPT、Claude 或 Gemini，再貼上課文或講義。
+AI 寫的答案可能會錯，請先核對再給孩子練。
+
+【想給別人用】
+把整個資料夾壓縮後傳給對方。
+或是上傳到自己的 GitHub，開啟 Pages，就會有自己的網址。
+
+程式由石頭哥分享，可以自由修改（MIT 授權）。
+Threads：https://www.threads.net/@iistone_1
+方格子：https://vocus.cc/salon/iiStone
