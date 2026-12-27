@@ -69,7 +69,8 @@ const VIEW={
   hakodate:[[-1.9,0,1.9,2.05],p=>{const m=p.soft([[-1.95,-.2],[-1.7,.5],[-1.0,1.25],[-.35,1.75],[.1,1.62],[.7,1.3],[1.4,.62],[1.95,-.2]]);p.fill(m,'indigo',{reg:0});p.line(m,'indigo');p.fill(bg(p,-.55,1.62,-.18,1.86),'cream',{reg:0});p.line(bg(p,-.55,1.62,-.18,1.86),'indigo');p.line(p.open([[-.2,1.75],[.6,1.05],[1.5,.55]],12),'indigo',.02);p.shape(bg(p,.45,.98,.72,1.16),'gold','indigo',.02);
       const r=rng(4);for(let i=0;i<46;i++){const x=r.in(-1.5,1.5),y=r.in(.5,.95)*(1-Math.abs(x)*.25);p.fill(p.circle(x,y,.018),'gold',{reg:0});if(p.ghost)p.line(p.circle(x,y,.02),'indigo',.012)}for(let i=0;i<5;i++){const x=-1.62+i*.66,o=p.poly([[x,0],[x+.56,0],[x+.56,.34],[x+.28,.52],[x,.34]]);p.fill(o,'rose',{reg:0});p.line(o,'indigo');p.shape(bg(p,x+.2,0,x+.36,.2),'gold','indigo',.02);p.line(p.circle(x+.28,.36,.05),'indigo',.016)}}],
   /** 煙火 */
-  firework:[[-.8,-.8,.8,.8],p=>{for(let k=0;k<3;k++){const n=[10,16,20][k],R=[.28,.52,.76][k];for(let i=0;i<n;i++){const a=i/n*6.283+k*.2,q=new Path2D;q.moveTo(Math.cos(a)*R*.62,Math.sin(a)*R*.62);q.lineTo(Math.cos(a)*R,Math.sin(a)*R);p.line(q,['gold','rose','cream'][k],.05);p.fill(p.circle(Math.cos(a)*R,Math.sin(a)*R,.032),['gold','rose','cream'][k],{reg:0});if(p.ghost)p.line(p.circle(Math.cos(a)*R,Math.sin(a)*R,.035),'indigo',.014)}}}],
+  firework:[[-.8,-.8,.8,.8],p=>{if(!p.ghost){const o=p.circle(0,0,.79);p.fill(o,'#1b2a4d',{reg:0});p.tone(o,'rose',0,.3,0,-.9,.45);const c=['gold','rose','#ffd9a8'].map(k=>p.col(k)),q=new Path2D;for(let k=0;k<3;k++){const n=[12,18,24][k],R0=[.10,.32,.54][k],R1=[.27,.48,.68][k];for(let i=0;i<n;i++){const a=i/n*6.283+k*.13,C=Math.cos(a),S=Math.sin(a);p.line(p.poly([[C*R0,S*R0],[C*R1,S*R1]],false),c[k],.034);p.fill(p.circle(C*(R1+.035),S*(R1+.035),.03),c[(k+1)%3],{reg:0})}}p.fill(p.circle(0,0,.06),'#ffe9c4',{reg:0});return}
+    for(let k=0;k<3;k++){const n=[10,16,20][k],R=[.28,.52,.76][k];for(let i=0;i<n;i++){const a=i/n*6.283+k*.2,q=new Path2D;q.moveTo(Math.cos(a)*R*.62,Math.sin(a)*R*.62);q.lineTo(Math.cos(a)*R,Math.sin(a)*R);p.line(q,['gold','rose','cream'][k],.05);p.fill(p.circle(Math.cos(a)*R,Math.sin(a)*R,.032),['gold','rose','cream'][k],{reg:0});if(p.ghost)p.line(p.circle(Math.cos(a)*R,Math.sin(a)*R,.035),'indigo',.014)}}}],
   /** 富良野：一道道花田、農舍、白楊 */
   furano:[[-2,0,2,1.75],p=>{const h=p.soft([[-2.05,-.3],[-1.9,.75],[-1.0,1.2],[0,.98],[1.0,1.32],[1.9,.8],[2.05,-.3]]);p.fill(h,'moss',{reg:0});p.line(h,'indigo');p.clip(h,()=>{for(let i=-7;i<=7;i++){const q=p.poly([[i*.42-.15,-.1],[i*.42+.15,-.1],[i*.13+.045,1.25],[i*.13-.045,1.25]]);p.fill(q,['pink','indigo','rose','gold','cream'][(i+10)%5],{reg:0});p.line(q,'indigo',.018)}});for(const x of[-1.5,-1.28,1.42]){const t=p.circle(x,1.28,.09,.36);p.fill(t,'pine',{reg:0});p.line(t,'indigo')}const b=p.poly([[.62,1.02],[1.12,1.02],[1.12,1.3],[.87,1.52],[.62,1.3]]);p.shape(b,'rose','indigo',.024)}]};
 
@@ -86,7 +87,7 @@ function arts(S){
   both('meadow',[-6.7,0,6.7,.5],p=>{const q=[[-6.7,0]],r=rng(2);for(let i=0;i<=136;i++)q.push([-6.7+i/136*13.4,.24+.17*Math.abs(Math.sin(i/8*Math.PI+.7))+.04*Math.sin(i*.31)]);q.push([6.7,0]);const o=p.poly(q);p.fill(o,'pine',{reg:0});if(p.ghost)p.line(o,'indigo');p.tone(o,'indigo',0,.3,0,-.1,.5)},{m:.026});
   both('meadowF',[-6.7,0,6.7,.42],p=>{const q=[[-6.7,0]];const n=34;for(let i=0;i<=n*4;i++){const x=-6.7+i/(n*4)*13.4;q.push([x,.16+.13*Math.abs(Math.sin(i/4*Math.PI))+.05*Math.sin(x)])}q.push([6.7,0]);const o=p.poly(q);p.fill(o,'moss',{reg:0});if(p.ghost)p.line(o,'indigo');p.tone(o,'pine',0,.3,0,-.05,.65);const r=rng(5);for(let i=0;i<52;i++)p.blossom(-6.5+i*.255,r.in(.09,.24),r.in(.045,.075),r()*6,r.pick(['pink','cream','pink','rose']),null,'rose')},{m:.026});
   // 函館：路面電車、五稜郭（平放的星形護城河）、蕨、煙火兩色
-  A('fwB',VIEW.firework[0],p=>{const k=p.ink;p.ink={...k,gold:k.pink,rose:k.cream,cream:k.gold};VIEW.firework[1](p);p.ink=k});
+  A('fwB',VIEW.firework[0],p=>{const k=p.ink;p.ink={...k,gold:k.pink,rose:'#e8c65a'};VIEW.firework[1](p);p.ink=k});
   const star=(R1,R2)=>Array.from({length:10},(_,i)=>{const a=Math.PI/2+i*Math.PI/5,q=i%2?R2:R1;return[Math.cos(a)*q,Math.sin(a)*q]});
   A('fort',[-.95,-.95,.95,.95],p=>{const o=p.poly(star(.92,.56));p.fill(o,'indigo',{reg:0});p.tone(o,'pine',-.5,.6,.6,-.9,.4);const m=p.poly(star(.74,.42));p.fill(m,'moss',{reg:0});p.line(m,'cream',.03);p.dots(m,'pine',[-.8,-.8,.8,.8],(x,y)=>.6*clamp(.4+x*.6-y*.5));for(const[x,y]of star(.54,.28))p.blossom(x,y,.085,x*9,'pink',null,'rose');p.fill(bg(p,-.13,-.1,.13,.1),'cream',{reg:0});p.fill(p.poly([[-.17,.08],[0,.2],[.17,.08]]),'rose',{reg:0})},{th:.06,flat:true});
   A('tram',[-.62,0,.62,.78],p=>{const b=p.soft([[-.6,.12],[-.6,.62],[-.5,.68],[.5,.68],[.6,.62],[.6,.12]]);p.fill(b,'cream',{reg:0});p.fill(bg(p,-.57,.12,.57,.33),'pine',{reg:0});p.fill(bg(p,-.57,.33,.57,.36),'gold',{reg:0});for(let i=0;i<5;i++){const w=bg(p,-.5+i*.205,.4,-.34+i*.205,.59);p.fill(w,'indigo',{reg:0});p.tone(w,'gold',0,.62,0,.38,.8)}for(const x of[-.34,.34]){p.fill(p.circle(x,.09,.085),'indigo',{reg:0});p.fill(p.circle(x,.09,.03),'cream',{reg:0})}p.line(p.poly([[-.1,.68],[.06,.77],[.2,.68]],false),'indigo',.022)},{th:.05});
@@ -168,26 +169,26 @@ R[1].build=k=>{const t=tools(k),s=k.s;t.pair('pagoda',5.55,.95,{b:12,tab:'L',s:1
   k.put('stamp',{x:2.75,y:.42,z:2.85,tilt:-.1,rz:-.05,end:[10,10.6]});
   t.pair('sign1',5.5,3.8,{b:12.25,tab:'S'})};
 R[2].build=k=>{const t=tools(k),s=k.s,x0=4.35;k.put('stamp',{x:3.6,y:.74,z:-1.38,tilt:-.1,rz:.06,end:[20,20.8]});
-  t.pair('hakodate',x0,-3.1,{b:24,w:1.6,tab:'L'});k.put('fort',{x:4.55,y:k.page(4.5)+.005,z:-1.72,flat:true,b:22,w:1.6,s:.72});
-  const fw=(n,x,y,g,b,z=-3.35)=>{const base=[x,k.page(x),z];if(g)k.put('stick',{x,y:base[1],z,sy:y,tilt:0,base});else k.put('stick',{x,y:base[1],z,sy:y,tilt:0,base,b,w:1});if(g)k.put('g-firework',{x,y,z:z+.03,s:g,base,end:[b,b+.35]});k.put(n,{x,y,z:z+.06,s:(g||1)*1.08,base,b,w:1})};
+  t.pair('hakodate',4.55,-3.2,{b:24,w:1.6,tab:'L',s:1.12});k.put('fort',{x:4.6,y:k.page(4.5)+.005,z:-1.45,flat:true,b:22,w:1.6,s:.8});
+  const fw=(n,x,y,g,b,z=-3.35)=>{const base=[x,k.page(x),z];if(g)k.put('stick',{x,y:base[1],z,sy:y,tilt:0,base});else k.put('stick',{x,y:base[1],z,sy:y,tilt:0,base,b,w:1});if(g)k.put('g-firework',{x,y,z:z+.03,s:g,base,end:[b,b+.35]});k.put(n,{x,y,z:z+.06,s:(g||.95)*1.02,base,b,w:1})};
   fw('firework',3.35,2.5,.95,32);fw('fwB',5.05,2.75,1.1,38);fw('fwB',4.15,3.45,0,43);fw('firework',5.95,2.05,0,52);fw('firework',2.6,3.3,0,82);
-  t.tree(3.1,-2.15,'somei',[['yamaBack',0,1.42,-.2],['yamaL',-.6,1.28,-.09],['yamaR',.66,1.4,.1],['yamaTop',0,2.0,.2,{b:35,w:4}]],s.rise,.84);mini(t,5.85,-2.05,'miniD',[36,38],1.0);
-  t.stand('tram',5.35,-1.45,{b:27,w:1,tab:'M',s:.9});
-  for(const[a,x,z,b,f]of[['fern0',2.55,-1.75,25],['fern1',3.55,-1.55,31],['fern0',5.9,-1.6,33,1],['fern1',2.75,-2.6,40],['stoneA',3.95,-1.35,26],['stoneB',5.95,-1.25,34],['grass0',3.3,-1.75,28],['bun',4.9,-2.4,41],['forget0',2.45,-1.25,54],['daisy0',4.2,-1.2,63]])t.stand(a,x,z,{b,w:1,flip:f,s:.82,tab:'S'});
-  t.pair('sign2',5.4,-1.12,{b:30,w:1,tab:'S'})};
+  t.tree(3.35,-2.0,'somei',[['yamaBack',0,1.42,-.2],['yamaL',-.6,1.28,-.09],['yamaR',.66,1.4,.1],['yamaTop',0,2.0,.2,{b:35,w:4}]],s.rise,.84);mini(t,5.85,-2.05,'miniD',[36,38],1.0);
+  t.stand('tram',4.3,-2.3,{b:27,w:1,tab:'M',s:1.0});
+  for(const[a,x,z,b,f]of[['fern0',2.55,-1.75,25],['fern1',3.55,-1.55,31],['fern0',5.9,-1.6,33,1],['fern1',2.75,-2.6,40],['stoneA',3.75,-1.55,26],['stoneB',5.95,-1.25,34],['grass0',3.3,-1.75,28],['bun',5.6,-2.5,41],['forget0',2.45,-1.25,54],['daisy0',4.2,-1.2,63]])t.stand(a,x,z,{b,w:1,flip:f,s:.82,tab:'S'});
+  t.pair('sign2',5.7,-1.05,{b:29.2,tab:'S'})};
 R[3].build=k=>{const t=tools(k),s=k.s;k.put('stamp',{x:-3.6,y:.74,z:-1.38,tilt:-.1,rz:.06,end:[45,45.8]});
-  t.pair('furano',-4.35,-3.15,{b:50,w:1.8,tab:'L',s:1.02});
-  t.tree(-3.05,-2.1,'somei',[['yaeBack',0,1.42,-.2],['yaeL',-.62,1.28,-.09],['yaeR',.68,1.4,.1],['yaeTop',0,2.02,.2,{b:65,w:4}]],s.rise,.86);mini(t,-5.75,-2.15,'miniE',[66,68],1.05);
+  t.pair('furano',-4.55,-3.2,{b:50,w:1.8,tab:'L',s:1.14});
+  t.tree(-3.3,-2.0,'somei',[['yaeBack',0,1.42,-.2],['yaeL',-.62,1.28,-.09],['yaeR',.68,1.4,.1],['yaeTop',0,2.02,.2,{b:65,w:4}]],s.rise,.86);mini(t,-5.75,-2.15,'miniE',[66,68],1.05);
   for(const[v,x,z,b]of[[0,-4.75,-2.45,51],[1,-4.6,-2.2,54],[2,-4.8,-1.95,57],[3,-4.65,-1.7,62]])t.stand('row'+v,x,z,{b,w:1.6});
   for(const[a,x,z,b,f]of[['tulip0',-5.0,-1.38,61],['tulip1',-4.55,-1.35,64],['tulip2',-4.1,-1.42,67],['tulip0',-3.65,-1.4,70,1],['cow',-3.55,-1.72,63],['hay',-5.75,-1.62,56],['hay',-6.05,-1.85,69],['grass0',-2.35,-1.7,60],['bun',-2.5,-2.45,58],['daisy1',-2.35,-1.3,72]])t.stand(a,x,z,{b,w:1,flip:f,s:.86,tab:'S'});
-  t.pair('sign3',-5.4,-1.12,{b:60,w:1,tab:'S'})};
+  t.pair('sign3',-5.45,-1.05,{b:59.2,tab:'S'})};
 
 R[4].build=k=>{const t=tools(k),s=k.s;k.put('plate',{x:0,y:.045,z:-.15,flat:true,b:15.3,w:2.4});
   t.tree(0,-.35,'old',[['oldBack',.05,2.5,-.42],['oldL',-1.36,2.1,-.2],['oldR',1.42,2.25,-.1],['oldTop',.12,3.38,.2],['oldLow',.8,1.88,.36,{b:19.2,w:.8}],['oldFar',-2.25,2.95,-.5,{b:49,w:6}],['oldLow2',-1.05,1.72,.3,{b:69,w:5}],['oldFarR',2.3,3.05,-.52,{b:79,w:6}],['oldCrown',.35,4.35,-.12,{b:89,w:1}]],s.rise,.86);
   t.pair('torii',-1.32,.34,{b:17.5,tab:'M',s:.95}).pair('lantern',1.02,.3,{b:18,tab:'M',s:.95});
   for(const[a,x,z,b,f]of[['bun',-1.5,-.55,17],['bun',1.45,-.5,17.2],['phlox1',.95,.72,16.8],['phlox0',-1.55,.95,17,1],['daisy1',-.62,1.2,17.5],['grass0',-.6,.1,17.8],['grass0',.65,.05,17.8],['stoneB',-.45,.45,17.6]])t.stand(a,x,z,{b,flip:f,s:.9,tab:'S'});
   k.put('stamp',{x:-.1,y:.75,z:1.5,tilt:-.1,rz:.04,end:[15,15.6]});
-  const r=k.r;[['daisy0',-1.9,-1.2,76],['tulip2',-1.75,1.55,77],['forget1',1.95,-.75,78],['phlox1',-1.3,2.15,79],['daisy1',1.55,2.35,80],['tulip0',-.75,2.65,81],['phlox0',.9,2.95,82],['bun',-1.05,3.55,83],['daisy0',.35,3.85,84],['tulip1',1.35,3.65,85],['phlox0',-.45,4.05,86],['forget0',-1.75,4.0,87],['tulip2',5.95,.35,78],['daisy0',-5.9,.35,80],['phlox1',-5.2,-.15,83],['fern0',5.4,-.35,84],['bun',-2.6,-.4,85],['daisy1',-2.55,.35,86],['grass0',-3.6,-.3,79],['grass0',3.4,-.35,81]].forEach(([a,x,z,b])=>t.stand(a,x,z,{b,w:1,s:.9,tab:'S'}));
+  const r=k.r;[['daisy0',-1.9,-1.2,76],['tulip2',-1.75,1.55,77],['forget1',1.95,-.75,78],['phlox1',-1.3,2.15,79],['daisy1',1.55,2.35,80],['tulip0',-.75,2.65,81],['phlox0',.9,2.95,82],['bun',-2.05,3.8,83],['daisy0',.75,3.85,84],['tulip1',1.35,3.65,85],['phlox0',.2,4.2,86],['forget0',-2.75,4.1,87],['tulip2',5.95,.35,78],['daisy0',-5.9,.35,80],['phlox1',-5.2,-.15,83],['fern0',5.4,-.35,84],['bun',-2.6,-.4,85],['daisy1',-2.55,.35,86],['grass0',-3.6,-.3,79],['grass0',3.4,-.35,81]].forEach(([a,x,z,b])=>t.stand(a,x,z,{b,w:1,s:.9,tab:'S'}));
   t.pair('sign4',1.78,1.12,{b:19,y:k.page(1.8),tab:'S'})};
 
 /** 花筏：從富士山腳流到書前緣的河 */
@@ -195,7 +196,7 @@ const RIVER=[[2.35,-4.9],[2.15,-3.2],[2.55,-1.4],[4.2,-.1],[6.1,.35],[6.35,1.9],
 const STOPS=[[-3.6,2.85],[2.35,2.75],[.3,1.55],[4.05,-1.0],[-4.05,-1.0]];
 /** 櫻前線的路線；sew 是金線縫過去的題數，小學生永遠走在線的最前端 */
 const PATHS=[{pts:[[-3.25,2.95],[-1.9,3.45],[-.4,3.2],[.55,3.3],[1.2,3.3]],sew:[8,10]},{pts:[[1.2,3.3],[1.65,3.2],[2.0,2.9]],sew:[11,12.5]},{pts:[[2.05,2.55],[1.5,2.0],[.95,2.15],[.55,1.75]],sew:[13,15]},
-  {pts:[[.75,1.7],[1.5,1.6],[2.2,.8],[2.15,-.1],[2.9,-.85],[3.7,-.95]],sew:[21,27]},{pts:[[3.7,-1.15],[2.6,-1.35],[1.2,-1.75],[-1.2,-1.75],[-2.6,-1.25],[-3.7,-1.05]],sew:[43,48]},{pts:[[-3.7,-.85],[-2.75,-.2],[-2.15,.9],[-1.2,1.75],[-.1,1.65]],sew:[73,78]}];
+  {pts:[[.75,1.7],[1.5,1.6],[2.2,.8],[2.15,-.1],[2.9,-.85],[3.7,-.95]],sew:[21,27]},{pts:[[3.7,-1.15],[2.6,-1.35],[1.2,-1.75],[-1.2,-1.75],[-2.6,-1.25],[-3.7,-1.05]],sew:[46,53]},{pts:[[-3.7,-.85],[-2.75,-.2],[-2.15,.9],[-1.2,1.75],[-.25,1.85]],sew:[76,84]}];
 /** 目前走到哪裡：[x, y, 走過的距離, z] */
 const walker=page=>{const S=PATHS.map(t=>{const p=curve(t.pts.map(a=>V(a[0],0,a[1])),60),L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+p[i].distanceTo(p[i-1]));return{p,L,sew:t.sew}});
   return q=>{let at=S[0].p[0],d=0;for(const s of S){const u=ramp(q,...s.sew);if(u<=0)break;const w=u*s.L[60];let i=0;while(i<59&&s.L[i+1]<w)i++;at=s.p[i].clone().lerp(s.p[i+1],clamp((w-s.L[i])/(s.L[i+1]-s.L[i])));d+=w}
@@ -220,10 +221,10 @@ function map(p,W,D,color){const all=p.poly([[-W,-D],[W,-D],[W,D],[-W,D]]);const 
   for(const[m,w]of[[.2,.03],[.28,.011]])p.line(p.poly([[-W+m,-D+m],[W-m,-D+m],[W-m,D-m],[-W+m,D-m]]),'gold',w,.95)}
 
 export default {
-  name:'櫻前線',seed:20,seedAt:[-3.6,2.95],ready:20,regions:R,ink:INK,arts,
+  name:'櫻前線',seed:20,seedAt:[-3.6,2.95],ready:90,regions:R,ink:INK,arts,
   // 春天、早晨的暖光。其他書可以換成別的季節與時段
   mood:{fog:'#0e2136',table:'#22384f',paper:'#f3ead8',cover:'#28503f',gold:INK.gold,lamp:{color:'#ffe6c4',power:5.7,from:[-10,14,10],aim:[.2,.5,-.4],angle:.6},sky:'#c9d2e6',bounce:'#a08d80',skyPower:1.55,softness:.95,grade:[1.0,.98,.7]},
-  bounds:(q,upright)=>{const u=upright?4.2:.42;return[[-.8,4.05+u,-4.75],[.8,4.05+u,-4.75],[4.2,4.05+u,-4.8],[-5.5,2.6+u,-4.7],[6.2,2.9+u,-4.7]]},
+  bounds:(q,upright)=>{const u=(upright?4.2:.42)+(upright?0:.35)*smooth(ramp(q,84,90));return[[-.8,4.05+u,-4.75],[.8,4.05+u,-4.75],[4.2,4.05+u,-4.8],[-5.5,2.6+u,-4.7],[6.2,2.9+u,-4.7]]},
   paths:PATHS,page(p,W,D){map(p,W,D,false)},ground(p,W,D){map(p,W,D,true)},
   scenery({r,put,page,upright}){const at=(n,x,y,z,o={})=>{if(upright)y*=1.28;const base=[x,page(x),z];put('stick',{x,y:page(x)-.02,z,sy:y,tilt:0,...o,s:1,base});put(n,{x,y,z:z+.04,...o,base})};
     const e=(n,z,x=0,o={})=>put(n,{x,y:.0,z,tilt:0,...o});
@@ -233,11 +234,12 @@ export default {
     put('plank',{x:2.62,y:page(2.6)+.03,z:-.62,flat:true,ry:-.75,b:23,s:.95});put('plank',{x:2.45,y:page(2.4)+.03,z:-1.42,flat:true,ry:.25,b:44,s:.95});
     at('sky0',-4.6,2.0,-4.75,{s:1.25});at('sky1',5.2,2.25,-4.75,{flip:1,s:1.15});at('sky1',-2.5,2.75,-4.8,{s:.72});
     at('crane',-3.55,3.2,-4.7,{b:6,s:1.2});at('craneGold',4.3,3.2,-4.7,{b:12,flip:1,s:1.05});
+    for(const[n,x,y,z,b,sc,f]of[['craneGold',-5.6,2.9,-4.72,74,.9],['crane',5.9,3.5,-4.74,86,.95,1],['craneGold',-2.1,3.7,-4.74,88.4,.85],['crane',-5.1,3.65,-4.76,89,.8],['crane',1.75,3.75,-4.76,89.2,.8,1]])at(n,x,y,z,{b,s:sc,flip:f});
     const walk=walker(page);put('kid',{x:0,y:0,z:0,b:.6,w:.5,tilt:-.06,s:upright?1.42:1.25,walk});put('tabS',{x:0,y:0,z:0,lift:.012,flat:true,b:.6,walk:q=>{const p=walk(q);return[p[0],p[1],0,p[3]+.08]}});
     // 順流而下的花瓣
     const n=RIVER.length-1;for(let i=0;i<120;i++){const u=lerp(.33,.99,r()),k=Math.min(n-1,u*n|0),f=u*n-k,a=RIVER[k],b=RIVER[k+1],x=lerp(a[0],b[0],f)+r.in(-.24,.24),z=lerp(a[1],b[1],f)+r.in(-.2,.2);if(Math.abs(x)>6.4||z>4.4)continue;put('petal'+[0,0,0,1,2][i%5],{x,y:page(x)+.006,z,flat:true,ry:r()*6,s:r.in(.75,1.15),b:lerp(12.5,19.5,r()),w:.3,fall:r.in(.1,1)})}
     for(let i=0;i<34;i++){const x=r.in(-6.2,2),z=r.in(.8,4.3);put('petal'+[0,1,2][i%3],{x,y:page(x)+.006,z,flat:true,ry:r()*6,s:r.in(.7,1),b:lerp(6,19.5,r()),w:.3,fall:r.in(.1,1)})}
-    for(let i=0;i<70;i++){const x=r.in(-6.2,6.2),z=r.in(-4,4.3);if(Math.abs(x)<2.2&&Math.abs(z)<1.5)continue;put('petal'+[0,1,2][i%3],{x,y:page(x)+.006,z,flat:true,ry:r()*6,s:r.in(.7,1.1),b:lerp(24,89,r()),w:.6,fall:r.in(.1,1)})}
+    for(let i=0;i<170;i++){const x=r.in(-6.2,6.2),z=r.in(-4,4.3);if(Math.abs(x)<2.2&&Math.abs(z)<1.5)continue;put('petal'+[0,1,2][i%3],{x,y:page(x)+.006,z,flat:true,ry:r()*6,s:r.in(.7,1.1),b:i<70?lerp(24,88,r()):lerp(88.2,89.6,r()),w:.6,fall:r.in(.1,1)})}
     // 第 20、90 題的花吹雪：從左上掠過整本書，最後離開畫面
     const eu=new Euler,Q=new Quaternion,P=V(),K=V();for(let i=0;i<180;i++){const y=r.in(.5,5.5),z=r.in(-3,4.8),d=r.in(0,.4),a=r()*6.28,k=r.in(2,5),s=r.in(1.0,1.7);put('petal'+i%3,{x:0,y:0,z:0,fly:(u,m,few)=>{if(few&&i>54)return 0;const t=(u-.42-d*.62)/.33;if(t<=0||t>=1)return 0;const g=Math.sin(Math.PI*t)*s;m.compose(P.set(lerp(-8.5,few?2:9,t),y+Math.sin(t*5+a)*.7-t*.9,z+Math.cos(t*4+a)*.7),Q.setFromEuler(eu.set(a+t*k*3,t*k*4,a)),K.set(g,g,g));return g}})}
     for(let i=0;i<18;i++){const s=i%2?1:-1;put('petal'+i%3,{x:s*r.in(7.5,9),y:-.85,z:r.in(-5,5.4),flat:true,ry:r()*6,s:r.in(.9,1.2),b:lerp(8,19.5,r()),w:.3})}}

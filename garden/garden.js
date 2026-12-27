@@ -140,7 +140,7 @@ function build(el,book,{from,to,still,onDone,onFrame}){
   /** 全景構圖：把整本書和目前最高的紙雕剛好放進畫面，只由題數與畫面比例決定 */
   const fitCache=new Map;
   function fit(qq){const k=Math.round(qq*20);if(fitCache.has(k))return fitCache.get(k);
-    const asp=w/h,el=lerp(1.14,.76,smooth(ramp(asp,.75,1.5))),pts=[[-W-.46,-.8,D+.42],[W+.46,-.8,D+.42],[-W-.46,-.8,-D-.42],[W+.46,-.8,-D-.42],...book.bounds(qq,upright)].map(p=>V(...p));
+    const asp=w/h,el=lerp(1.14,.76,smooth(ramp(asp,.75,1.5)))+(upright?.03:.17)*smooth(ramp(qq,20,30)),pts=[[-W-.46,-.8,D+.42],[W+.46,-.8,D+.42],[-W-.46,-.8,-D-.42],[W+.46,-.8,-D-.42],...book.bounds(qq,upright)].map(p=>V(...p));
     const dir=V(0,Math.sin(el),Math.cos(el)),ty=Math.tan(cam.fov*Math.PI/360),tx=ty*asp,up=V(0,Math.cos(el),-Math.sin(el));let lo=10,hi=80,c=0;
     const span=d=>{let a=-9,b=9,xm=0;c=0;for(let it=0;it<6;it++){a=-9;b=9;xm=0;for(const p of pts){const z=d-p.dot(dir),y=(p.dot(up)-c)/z/ty;a=Math.max(a,y);b=Math.min(b,y);xm=Math.max(xm,Math.abs(p.x)/z/tx)}c+=(a+b)/2*ty*d}return[Math.max(a,-b),xm]};
     for(let i=0;i<28;i++){const m=(lo+hi)/2,[a,b]=span(m);a<.88&&b<(upright?.94:.88)?hi=m:lo=m}span(hi);
