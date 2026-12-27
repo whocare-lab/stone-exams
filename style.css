@@ -62,3 +62,5 @@ dialog{width:min(520px,calc(100vw - 32px));max-height:88vh;border:1px solid var(
 @media(min-width:821px){.stage .film video[data-k=cap]{top:3.9rem;height:calc(100% - 3.9rem);object-position:50% 0}}
 @media(max-width:480px){.big .top{gap:.4rem}.big .top nav{gap:.7rem}.big .logo{font-size:.95rem}.big .top nav :is(a,button){font-size:.8rem}}
 @media print{.dock,.bar,.brand,.top{display:none!important}}
+/* 手機橫看：長地圖占滿整個畫面 */
+@media(orientation:landscape) and (max-height:520px){.garden:not(.pic){aspect-ratio:auto;height:100vh;height:100svh;max-height:none;width:100vw;margin-inline:calc(50% - 50vw);border-radius:0}}
