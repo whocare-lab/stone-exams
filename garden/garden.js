@@ -82,11 +82,11 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   // 五區內容：先登錄畫稿，再剪下來擺到書上
   const updates=[],watch=(r,fn)=>updates.push([r??5,fn]),upright=el.clientWidth<el.clientHeight*1.1,press=new Sheet(book.ink,phone?150:190,upright?.6:.16,to);
   book.arts(press);await rest();
-  book.regions.forEach((z,i)=>{const s=GROWTH[i];z.build({r:rng(book.seed*100+i),s,i,z,upright,put:(n,o)=>press.put(n,{r:i,...o}),page:x=>pageY(x)+PAGE_Y})});
+  book.regions.forEach((z,i)=>{const s=GROWTH[i];z.build({r:rng(book.seed*100+i),s,i,z,upright,put:(n,o)=>press.put(n,{r:i,...o}),glow:o=>press.glow({r:i,...o}),page:x=>pageY(x)+PAGE_Y})});
   // 金線：走過的路一針一針縫上
   for(const t of book.paths){const p=curve(t.pts.map(a=>V(a[0],0,a[1])),160);let len=0;for(let i=1;i<p.length;i++)len+=p[i].distanceTo(p[i-1]);let next=.12,run=0;
     for(let i=1;i<p.length;i++){run+=p[i].distanceTo(p[i-1]);if(run>=next){next+=.29;const d=V().subVectors(p[i],p[i-1]);press.put('stitch',{x:p[i].x,y:pageY(p[i].x)+PAGE_Y+.004,z:p[i].z,flat:true,ry:Math.atan2(-d.z,d.x),b:lerp(t.sew[0],t.sew[1]-.25,run/len),w:.22,r:t.r??5})}}}
-  book.scenery({play,r:rng(book.seed+4),upright,put:(n,o)=>press.put(n,{r:5,...o}),page:x=>pageY(x)+PAGE_Y});
+  book.scenery({play,r:rng(book.seed+4),upright,put:(n,o)=>press.put(n,{r:5,...o}),glow:o=>press.glow({r:5,...o}),page:x=>pageY(x)+PAGE_Y});
   press.few=to<20;freed(await press.print(phone?3584:4096,rest));scene.add(press.mesh(fibre,mood.night||0));if(press.lights.length)scene.add(press.halos(mood.glow));await rest(1);
 
   // 書頁印刷：小徑、等高線、未開拓區的淡色線稿
@@ -97,13 +97,13 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   await rest();
   // 描圖紙：掀角 → 捲起 → 飛走
   const sheets=book.regions.map((z,i)=>{const nx=22,nz=18,[w,h,dz]=z.sheet,g=new PlaneGeometry(w,h,nx,nz);g.rotateX(-Math.PI/2);
-    const m=new ShaderMaterial({transparent:true,depthWrite:false,side:DoubleSide,uniforms:{uA:{value:1},uF:{value:fibre},uS:{value:new Vector2(w,h)},uH:{value:0},uC:{value:new Vector2},uL:{value:sunAt.clone().normalize()}},
+    const m=new ShaderMaterial({transparent:true,depthWrite:false,side:DoubleSide,uniforms:{uA:{value:1},uF:{value:fibre},uS:{value:new Vector2(w,h)},uH:{value:0},uC:{value:new Vector2},uL:{value:sunAt.clone().normalize()},uV:{value:new Vector3(...(mood.veil||[1,1,1]))}},
       vertexShader:'varying vec2 u;varying vec3 n;void main(){u=uv;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`uniform float uA,uH;uniform vec2 uS,uC;uniform sampler2D uF;uniform vec3 uL;varying vec2 u;varying vec3 n;
+      fragmentShader:`uniform float uA,uH;uniform vec2 uS,uC;uniform sampler2D uF;uniform vec3 uL,uV;varying vec2 u;varying vec3 n;
        void main(){vec2 p=(u-.5)*uS;p.y=-p.y;vec2 q=abs(p)-uS*.5+.1;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.1;float hd=length(p-uC)-uH;if(d>0.||(uH>0.&&hd<0.))discard;
        float e=max(smoothstep(-.035,-.012,d),uH>0.?1.-smoothstep(.015,.04,hd):0.);float f=texture2D(uF,p*.8).r;vec3 N=normalize(n);float l=.5+.5*abs(dot(N,uL));
        float bend=1.-abs(N.y);vec3 c=mix(vec3(.70,.76,.84),vec3(.95,.93,.88),l)*(.84+.12*f);
-       gl_FragColor=vec4(mix(c,vec3(1.),e),uA*mix(.10+.08*(1.-f)+.22*smoothstep(.55,1.,abs(N.y)),.8,e));}`});
+       gl_FragColor=vec4(mix(c,vec3(1.),e)*uV,uA*mix(.10+.08*(1.-f)+.22*smoothstep(.55,1.,abs(N.y)),.8,e));}`});
     const s=new Mesh(g,m);s.renderOrder=5+i;s.position.set(z.x,PAGE_Y+.03+(i===4?.02:0),z.z+dz);const flat=g.attributes.position.array.slice();scene.add(s);
     // 紙膠帶
     const tape=new Cut();for(const sx of[-1,1]){const a=sx*.7,c=Math.cos(a),q=Math.sin(a),o=(u,v)=>V(sx*(w/2-.02)+u*c-v*q,.16+u*q+v*c,z.drape.z0-dz-z.z+.03),t=new Color(z.tape),k=[t.r,t.g,t.b];tape.quad(o(-.09,.26),o(.09,.26),o(.09,-.26),o(-.09,-.26),k)}

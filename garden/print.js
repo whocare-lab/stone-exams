@@ -87,7 +87,7 @@ export class Sheet{
     const mat=patch(new MeshLambertMaterial({side:FrontSide,alphaToCoverage:true}),s=>{
       s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=position.z>.99?vec3(0.,0.,1.):normalize(vec3(-.25,.85,.5));');
       s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`vec4 t=texture2D(uM,vC);float ed=clamp((t.a-.5)/max(fwidth(t.a),1e-4)+.5,0.,1.);if(ed<=0.)discard;diffuseColor.a=ed;t.a=max(t.a,.02);float fb=texture2D(uF,vL*1.7).r*1.11;
-        vec3 ink=t.rgb/t.a;float lamp=${night?'vK>.99?smoothstep(.80,.93,ink.r)*smoothstep(.42,.52,ink.g)*(1.-smoothstep(.26,.42,ink.b)):0.':'0.'};
+        vec3 ink=t.rgb/t.a;float lamp=${night?'vK>.99?smoothstep(.26,.36,ink.r)*smoothstep(.50,.56,ink.g/max(ink.r,.01))*(1.-smoothstep(.27,.36,ink.b/max(ink.r,.01))):0.':'0.'};
         diffuseColor.rgb=vK>.99?ink*mix(1.,fb,.42):vec3(.93,.88,.78);if(lamp>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.07,.16),lamp*(1.-vG));`).replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=diffuseColor.rgb*vP*.42+vec3(1.,.62,.20)*lamp*vG*${night.toFixed(2)}; // 花瓣很薄，逆光也透亮；夜景的窗與燈籠自己會亮`)});
     const dep=patch(new MeshDepthMaterial({side:DoubleSide}),s=>{s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','if(texture2D(uM,vC).a<.5)discard;')});
     const m=new InstancedMesh(g,mat,n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.customDepthMaterial=dep;mat.shadowSide=DoubleSide;this.m=m;this.last=new Float32Array(n).fill(-1);return m}

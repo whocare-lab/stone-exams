@@ -17,7 +17,7 @@ const $=i=>document.getElementById(i),P=new URLSearchParams(location.search),el=
 let ms=[],now=+(P.get('to')??20),from=+(P.get('from')??0),g;
 if(P.has('shot')){document.body.innerHTML='';document.body.append(el);el.style.cssText='width:100vw;height:100vh;border-radius:0'}
 const say=n=>n<5?'種子醒了，旅程從東京開始':n<10?'東京的染井吉野開了一半':n<15?'金線縫到京都，換枝垂櫻接棒':n<20?'京都滿開，富士山就在前面':n<30?'半本書醒來了，函館還蓋著描圖紙':n<45?'函館的山櫻開了，煙火一朵一朵亮':n<60?'下一站，富良野的花田':n<75?'八重櫻開了，花田一行一行長高':n<90?'快到終點，五個地方要連成一片':'全書盛開。這條花路，是你一題一題走出來的';
-function play(a,b,still){g?.destroy();ms=[];fps();g=mountGarden(el,{book:'sakura',from:a,to:b,still,onFrame:x=>{ms.push(x);if(ms.length%8===0)fps()},onDone:()=>{document.documentElement.dataset.done=b;fps(true)}});delete document.documentElement.dataset.done;if(P.has('shot'))return;now=b;$('r').value=b;$('o').value=b+' 題';$('s').textContent=say(b);for(const x of $('b').children)x.setAttribute('aria-pressed',x.value==b)}
+function play(a,b,still){g?.destroy();ms=[];fps();g=mountGarden(el,{book:P.get('book')||'sakura',from:a,to:b,still,onFrame:x=>{ms.push(x);if(ms.length%8===0)fps()},onDone:()=>{document.documentElement.dataset.done=b;fps(true)}});delete document.documentElement.dataset.done;if(P.has('shot'))return;now=b;$('r').value=b;$('o').value=b+' 題';$('s').textContent=say(b);for(const x of $('b').children)x.setAttribute('aria-pressed',x.value==b)}
 window.play=play;
 // fps：動畫中即時更新，停下後顯示整段的平均與最慢的 5%
 function fps(end){const f=$('f');if(!f)return;if(ms.length<8){f.innerHTML=end?'fps：靜止畫面，沒有動畫':'fps：準備中…';return}
