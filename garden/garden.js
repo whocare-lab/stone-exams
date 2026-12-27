@@ -1,0 +1,218 @@
+// 紙雕花園・共用引擎：立體書、光線、鏡頭、描圖紙、金線、成長時間軸。
+// 每本書的內容在 books/名稱.js，只有正在看的那一本會被下載。
+import {WebGLRenderer,WebGLRenderTarget,Scene,PerspectiveCamera,OrthographicCamera,Group,Mesh,PlaneGeometry,MeshStandardMaterial,MeshLambertMaterial,MeshBasicMaterial,ShaderMaterial,
+  SpotLight,HemisphereLight,CanvasTexture,DepthTexture,Color,Vector2,Vector3,Vector4,HalfFloatType,UnsignedIntType,LinearFilter,NearestFilter,NoToneMapping,LinearSRGBColorSpace,
+  SRGBColorSpace,RepeatWrapping,PCFShadowMap,DoubleSide,AdditiveBlending,CustomBlending,NoBlending,BufferGeometry,BufferAttribute} from './three.min.js';
+import {V,clamp,lerp,smooth,ramp,rng,Cut,fibreTexture,paperMaterial,part,curve} from './paper.js';
+import {Press,Sheet} from './print.js';
+
+/** 三本書共用的成長規則。索引 0～4 對應第 1～5 區：掀描圖紙 → 染色 → 立起（半開）→ 滿開 */
+export const GROWTH=[
+  {open:[0,1],  dye:[0,5],  rise:[4,5],  full:10},
+  {open:[10,11],dye:[10,13],rise:[12,13],full:15},
+  {open:[20,22],dye:[20,29],rise:[29,30],full:45},
+  {open:[45,47],dye:[45,59],rise:[59,60],full:75},
+  {open:[15,16],dye:[15,19],rise:[19,20],full:90}];
+export const STAGES=[0,5,10,15,20,30,45,60,75,90];
+const BIG=[20,90], BOOKS=['sakura'], W=6.6, D=4.9, PAGE_Y=.02;
+/** 立起的那一題多分一點時間，其餘平均 */
+const weight=i=>i===19?9:GROWTH.some(g=>g.rise[0]===i)?3.2:GROWTH.some(g=>i>=g.open[0]&&i<g.open[1])?2.4:1;
+
+/** 書頁弧度：靠近書溝往下彎 */
+export const pageY=x=>{const a=Math.abs(x);return -.3*Math.exp(-a*a*7)+.05*Math.exp(-1.6*(a-1.1)**2)-.012*Math.max(0,a-3)};
+
+function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
+
+const QUAD_V='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const quadMat=(f,u,o={})=>new ShaderMaterial({vertexShader:QUAD_V,fragmentShader:'varying vec2 v;\n'+f,uniforms:u,depthTest:false,depthWrite:false,...o});
+
+function build(el,book,{from,to,still,onDone}){
+  const renderer=new WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});
+  renderer.toneMapping=NoToneMapping;renderer.outputColorSpace=LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.autoClear=true;
+  const cv=renderer.domElement;Object.assign(cv.style,{display:'block',width:'100%',height:'100%',touchAction:'pan-y',cursor:'grab'});cv.setAttribute('role','img');
+  const phone=Math.min(innerWidth,innerHeight)<600, mood=book.mood;
+  const scene=new Scene,cam=new PerspectiveCamera(30,1,4,90),fibre=fibreTexture();scene.background=new Color(mood.fog);
+  // 一盞暖燈從左上照下來，四周自然變暗
+  const L=mood.lamp,sun=new SpotLight(L.color,L.power,0,L.angle,.95,0),sunAt=V(...L.from);sun.target.position.set(...L.aim);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{near:6,far:40});sun.shadow.bias=-.0012;sun.shadow.normalBias=.02;sun.shadow.radius=1.6;scene.add(sun,sun.target);
+  scene.add(new HemisphereLight(mood.sky,mood.bounce,mood.skyPower));
+  const mats={paper:paperMaterial(fibre,{through:0,rough:1})};
+
+  // 桌面：深色紙
+  {const m=new Mesh(new PlaneGeometry(90,90),new MeshLambertMaterial({color:mood.table}));m.material.onBeforeCompile=s=>{s.uniforms.uF={value:fibre};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvT=position.xy;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vT;uniform sampler2D uF;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.72+.36*texture2D(uF,vT*.9).r;vec2 sc=floor(vT*1.15),sf=fract(vT*1.15)-.5;float sh=fract(sin(dot(sc,vec2(127.1,311.7)))*43758.5);sf+=vec2(sh-.5,fract(sh*7.)-.5)*.6;float sa=sh*6.28;sf=mat2(cos(sa),-sin(sa),sin(sa),cos(sa))*sf;float sp=1.-smoothstep(.8,1.,length(sf/vec2(.085,.035)));diffuseColor.rgb+=sp*step(.45,sh)*vec3(.035,.05,.07);')};
+    m.rotation.x=-Math.PI/2;m.position.y=-.86;m.receiveShadow=true;scene.add(m)}
+
+  // 書：布面封殼、書頁疊、書頁曲面
+  {const c=new Cut(),cover=mood.cover,rect=(w,d,k=.18)=>{const o=[];for(const[sx,sz,a0]of[[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let i=0;i<=5;i++){const a=(a0+i/5)*Math.PI/2;o.push([sx*(w-k)+Math.cos(a)*k,sz*(d-k)+Math.sin(a)*k])}return o};
+    const cv=new Color(cover),wall=[cv.r*.8,cv.g*.8,cv.b*.8],gd=new Color(mood.gold);
+    c.slab(rect(W+.46,D+.42),-.85,.11,cover,{wall});c.slab(rect(W+.33,D+.29,.12),-.74,.012,mood.gold,{wall:[gd.r,gd.g,gd.b]});c.slab(rect(W+.30,D+.26,.12),-.735,.012,cover,{wall});
+    const cm=part(c.geo(),paperMaterial(fibre,{edge:[-2,-1],grain:2.6,strength:.8,through:0,rough:1}));scene.add(cm);
+    const s=new Cut(),N=28,L=9;
+    for(const sd of[-1,1])for(let j=0;j<L;j++){const y0=-.72,t=j/L,t2=(j+1)/L,out=lerp(.1,0,t),tone=j%2?[1,.95,.85]:[.84,.76,.64];
+      for(const zs of[-1,1])for(let i=0;i<N;i++){const a=sd*W*i/N,b=i===N-1?sd*(W+out):sd*W*(i+1)/N,z=zs*(D+out*.4),A=V(a,lerp(y0,pageY(a),t),z),B=V(b,lerp(y0,pageY(b),t),z),C=V(b,lerp(y0,pageY(b)+PAGE_Y,t2),z),E=V(a,lerp(y0,pageY(a)+PAGE_Y,t2),z);s.quad(A,B,C,E,tone,1,V(0,0,zs))}
+      const x=sd*(W+out),y=pageY(W)+PAGE_Y;s.quad(V(x,lerp(y0,y,t),D+out*.4),V(x,lerp(y0,y,t),-D-out*.4),V(x,lerp(y0,y,t2),-D-out*.4),V(x,lerp(y0,y,t2),D+out*.4),tone,1,V(sd,0,0))}
+    const sm=part(s.geo(),mats.paper);scene.add(sm)}
+
+  const SS=phone?170:232,[pc,pctx]=canvas(Math.round(W*2*SS),Math.round(D*2*SS)),[wc,wctx]=canvas(pc.width,pc.height);
+  const page={uP:{value:null},uC:{value:null},uF:{value:fibre},uZ:{value:book.regions.map(z=>new Vector4(z.x,z.z,z.rx,z.rz))},uR:{value:[0,0,0,0,0]}};
+  {const g=new PlaneGeometry(W*2,D*2,132,2);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,pageY(p.getX(i))+PAGE_Y);g.computeVertexNormals();
+    const m=new MeshStandardMaterial({roughness:.95});m.onBeforeCompile=s=>{Object.assign(s.uniforms,page);
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vG;varying vec2 vPU;').replace('#include <begin_vertex>','#include <begin_vertex>\nvG=position.xz;vPU=uv;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vG;varying vec2 vPU;uniform sampler2D uP,uC,uF;uniform vec4 uZ[5];uniform float uR[5];')
+       .replace('#include <color_fragment>',`float f=texture2D(uF,vG*1.5).r,n=texture2D(uF,vG*.09).r+texture2D(uF,vG*.21).r;
+       vec3 pa=texture2D(uP,vPU).rgb,co=texture2D(uC,vPU).rgb;float m=0.,rim=0.;
+       for(int i=0;i<5;i++){float d=length((vG-uZ[i].xy)/uZ[i].zw)+(n-1.8)*.55;float k=uR[i];if(k>0.){float a=1.-smoothstep(k-.13,k+.05,d+(f-.8)*.35);m=max(m,a);rim=max(rim,a*smoothstep(k-.16,k,d));}}
+       vec3 c=mix(pa,co,m);
+       c*=mix(1.,f*1.11,.5);diffuseColor.rgb=c;`)};
+    const q=new Mesh(g,m);q.receiveShadow=true;scene.add(q)}
+
+  // 五區內容：先登錄畫稿，再剪下來擺到書上
+  const updates=[],watch=(r,fn)=>updates.push([r??5,fn]),upright=el.clientWidth<el.clientHeight*1.1,press=new Sheet(book.ink,phone?150:190,upright?.6:.16);
+  book.arts(press);
+  book.regions.forEach((z,i)=>{const s=GROWTH[i];z.build({r:rng(book.seed*100+i),s,i,z,upright,put:(n,o)=>press.put(n,{r:i,...o}),page:x=>pageY(x)+PAGE_Y})});
+  // 金線：走過的路一針一針縫上
+  for(const t of book.paths){const p=curve(t.pts.map(a=>V(a[0],0,a[1])),160);let len=0;for(let i=1;i<p.length;i++)len+=p[i].distanceTo(p[i-1]);let next=.12,run=0;
+    for(let i=1;i<p.length;i++){run+=p[i].distanceTo(p[i-1]);if(run>=next){next+=.29;const d=V().subVectors(p[i],p[i-1]);press.put('stitch',{x:p[i].x,y:pageY(p[i].x)+PAGE_Y+.004,z:p[i].z,flat:true,ry:Math.atan2(-d.z,d.x),b:lerp(t.sew[0],t.sew[1]-.25,run/len),w:.22,r:5})}}}
+  book.scenery({r:rng(book.seed+4),put:(n,o)=>press.put(n,{r:5,...o}),page:x=>pageY(x)+PAGE_Y});
+  press.print(phone?3584:4096);scene.add(press.mesh(fibre));
+
+  // 書頁印刷：小徑、等高線、未開拓區的淡色線稿
+  {const mk=c=>{const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;t.anisotropy=8;return t};
+    pctx.fillStyle=mood.paper;pctx.fillRect(0,0,pc.width,pc.height);pctx.setTransform(SS,0,0,-SS,W*SS,D*SS);book.page(new Press(pctx,book.ink),W,D);
+    book.regions.forEach((z,i)=>z.ghost(new Press(pctx,book.ink,{ghost:book.ghost,seed:i+1})));
+    wctx.setTransform(SS,0,0,-SS,W*SS,D*SS);book.ground(new Press(wctx,book.ink),W,D);page.uP.value=mk(pc);page.uC.value=mk(wc)}
+
+  // 描圖紙：掀角 → 捲起 → 飛走
+  const sheets=book.regions.map((z,i)=>{const nx=22,nz=18,[w,h,dz]=z.sheet,g=new PlaneGeometry(w,h,nx,nz);g.rotateX(-Math.PI/2);
+    const m=new ShaderMaterial({transparent:true,depthWrite:false,side:DoubleSide,uniforms:{uA:{value:1},uF:{value:fibre},uS:{value:new Vector2(w,h)},uH:{value:0},uC:{value:new Vector2},uL:{value:sunAt.clone().normalize()}},
+      vertexShader:'varying vec2 u;varying vec3 n;void main(){u=uv;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`uniform float uA,uH;uniform vec2 uS,uC;uniform sampler2D uF;uniform vec3 uL;varying vec2 u;varying vec3 n;
+       void main(){vec2 p=(u-.5)*uS;p.y=-p.y;vec2 q=abs(p)-uS*.5+.1;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.1;float hd=length(p-uC)-uH;if(d>0.||(uH>0.&&hd<0.))discard;
+       float e=max(smoothstep(-.035,-.012,d),uH>0.?1.-smoothstep(.015,.04,hd):0.);float f=texture2D(uF,p*.8).r;vec3 N=normalize(n);float l=.5+.5*abs(dot(N,uL));
+       float bend=1.-abs(N.y);vec3 c=mix(vec3(.70,.76,.84),vec3(.95,.93,.88),l)*(.84+.12*f);
+       gl_FragColor=vec4(mix(c,vec3(1.),e),uA*mix(.12+.10*(1.-f)+.22*smoothstep(.55,1.,abs(N.y)),.8,e));}`});
+    const s=new Mesh(g,m);s.renderOrder=5+i;s.position.set(z.x,PAGE_Y+.03+(i===4?.02:0),z.z+dz);const flat=g.attributes.position.array.slice();scene.add(s);
+    // 紙膠帶
+    const tape=new Cut();for(const sx of[-1,1]){const a=sx*.7,c=Math.cos(a),q=Math.sin(a),o=(u,v)=>V(sx*(w/2-.02)+u*c-v*q,.16+u*q+v*c,z.drape.z0-dz-z.z+.03),t=new Color(z.tape),k=[t.r,t.g,t.b];tape.quad(o(-.09,.26),o(.09,.26),o(.09,-.26),o(-.09,-.26),k)}
+    const tp=part(tape.geo(),mats.paper);tp.castShadow=false;s.add(tp);
+    const{z0,z1,h:dh}=z.drape;let last=-1;watch(i,q=>{const[a,b]=GROWTH[i].open,L=ramp(q,a,b);s.visible=L<1;if(L===last||!s.visible)return;last=L;
+      const P=g.attributes.position,y0=pageY(z.x);for(let j=0;j<P.count;j++){const v=flat[j*3+2]/h+.5,A=(1-v)*1.72,x=flat[j*3];P.setXYZ(j,x,(Math.sin(Math.min(A,1.571))*dh+(A>1.571?.02:0))*(1+.03*Math.sin(x*1.7))+L*2,z0-dz-z.z-(1-Math.cos(A))*(z0-z1)*.8+Math.sin(x*2.3+v*3)*.03)}
+      P.needsUpdate=true;g.computeVertexNormals();m.uniforms.uA.value=1-smooth(L);tp.visible=L<.02})});
+
+  // ── 後製：柔焦、接觸陰影、光暈、調色 ──
+  const qs=new Scene,qc=new OrthographicCamera(-1,1,1,-1,0,1),qm=new Mesh(new PlaneGeometry(2,2));qm.frustumCulled=false;qs.add(qm);
+  const T={value:null},P2=()=>({tC:{value:null},tD:{value:null},uPx:{value:new Vector2},uNF:{value:new Vector2},uFo:{value:new Vector2},uJ:{value:0},uTan:{value:new Vector2}});
+  const LIN='uniform sampler2D tC,tD;uniform vec2 uPx,uNF,uFo,uTan;uniform float uJ;float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}float coc(float z){return clamp((abs(z-uFo.x)-uFo.y*.35)/(uFo.y*1.5),0.,1.);}\n';
+  const uB=P2(),uA={...P2(),uSz:{value:new Vector2}},uX={...P2(),tB:{value:null},tA:{value:null},uFog:{value:new Color(mood.fog)},uFd:{value:new Vector2},uK:{value:new Vector3(...mood.grade)}};
+  const blurM=quadMat(LIN+`void main(){float z=lin(texture2D(tD,v).r),c=coc(z);vec3 s=min(texture2D(tC,v).rgb,vec3(3.));float w=1.;float a=uJ*6.283;
+    for(int i=1;i<=22;i++){float r=sqrt(float(i)/22.);a+=2.39996;vec2 o=vec2(cos(a),sin(a))*r*uPx*9.;float cz=coc(lin(texture2D(tD,v+o).r));float k=smoothstep(.02,.3,cz)+.003;s+=min(texture2D(tC,v+o).rgb,vec3(3.))*k;w+=k;}
+    gl_FragColor=vec4(s/w,c);}`,uB);
+  const aoM=quadMat(LIN+`uniform vec2 uSz;vec3 pos(vec2 u){u=(floor(u*uSz+.25)+.5)/uSz;float z=lin(texture2D(tD,u).r);return vec3((u*2.-1.)*uTan*z,-z);}
+    void main(){vec3 p=pos(v);vec3 a=pos(v+vec2(uPx.x,0.))-p,b=p-pos(v-vec2(uPx.x,0.)),c=pos(v+vec2(0.,uPx.y))-p,d=p-pos(v-vec2(0.,uPx.y));
+    vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));float o=0.,h=fract((mod(gl_FragCoord.x,4.)-.5+4.*(mod(gl_FragCoord.y,4.)-.5))*.4375+uJ)*6.283;
+    for(int i=0;i<12;i++){float r=(float(i)+.5)/12.;h+=2.39996;vec2 s=vec2(cos(h),sin(h))*r*.55/(uTan*2.*-p.z);vec3 q=pos(v+s)-p;float l=length(q);o+=max(0.,dot(q/l,n)-.12)*(1.-smoothstep(.2,.75,l));}
+    gl_FragColor=vec4(vec3(clamp(1.-o/12.*2.1,0.,1.)),1.);}`,uA);
+  const outM=quadMat(LIN+`uniform sampler2D tB,tA;uniform vec3 uFog,uK;uniform vec2 uFd;
+    vec3 tone(vec3 c){float s=.8-.04,d=.15;float x=min(c.r,min(c.g,c.b));float o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<s)return c;float e=1.-s;float np=1.-e*e/(p+e-s);c*=np/p;float g=1.-1./(d*(p-np)+1.);return mix(c,vec3(np),g);}
+    void main(){float z=lin(texture2D(tD,v).r);vec4 b=texture2D(tB,v);vec3 c=texture2D(tC,v).rgb;vec2 e=uPx*1.1;
+    float ao=(texture2D(tA,v+e).r+texture2D(tA,v-e).r+texture2D(tA,v+vec2(e.x,-e.y)).r+texture2D(tA,v+vec2(-e.x,e.y)).r)*.25;
+    c=mix(c,b.rgb,smoothstep(.35,1.,b.a)*.8);ao=mix(ao,1.,smoothstep(uFo.x+5.,uFo.x+9.,z));c*=mix(vec3(.50,.44,.47),vec3(1.),ao);
+    
+    
+    c*=uK.x;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,uK.y);
+    vec2 q=(v-vec2(.5,.52));c*=1.-uK.z*smoothstep(.12,.62,dot(q,q)*1.5);
+    c=tone(max(c,0.));c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c,1.);}`,uX);
+  const addM=quadMat('uniform sampler2D t;uniform float a;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,a);}',{t:T,a:{value:1}},{transparent:true,blending:CustomBlending});
+  const cpM=quadMat('uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}',{t:T},{blending:NoBlending});
+  const RT=(o={})=>new WebGLRenderTarget(4,4,{type:HalfFloatType,minFilter:LinearFilter,magFilter:LinearFilter,depthBuffer:false,generateMipmaps:false,...o});
+  const rtS=RT({depthBuffer:true,samples:4,depthTexture:new DepthTexture(4,4,UnsignedIntType)}),rtB=RT(),rtA=RT(),rtO=RT(),rtC=RT();rtS.depthTexture.minFilter=rtS.depthTexture.magFilter=NearestFilter;
+  const pass=(m,rt,clear=true)=>{qm.material=m;renderer.setRenderTarget(rt);renderer.autoClear=clear;renderer.render(qs,qc);renderer.autoClear=true};
+
+  // ── 鏡頭 ──
+  let w=0,h=0,dpr=1,q=-1,yaw=0,yawTo=0,dead=false,raf=0,visible=true,samples=0,shadowDirty=true;
+  const N=still?20:16;
+  /** 全景構圖：把整本書和目前最高的紙雕剛好放進畫面，只由題數與畫面比例決定 */
+  const fitCache=new Map;
+  function fit(qq){const k=Math.round(qq*20);if(fitCache.has(k))return fitCache.get(k);
+    const asp=w/h,el=lerp(1.14,.76,smooth(ramp(asp,.75,1.5))),pts=[[-W-.46,-.8,D+.42],[W+.46,-.8,D+.42],[-W-.46,-.8,-D-.42],[W+.46,-.8,-D-.42],...book.bounds(qq,upright)].map(p=>V(...p));
+    const dir=V(0,Math.sin(el),Math.cos(el)),ty=Math.tan(cam.fov*Math.PI/360),tx=ty*asp,up=V(0,Math.cos(el),-Math.sin(el));let lo=10,hi=80,c=0;
+    const span=d=>{let a=-9,b=9,xm=0;c=0;for(let it=0;it<6;it++){a=-9;b=9;xm=0;for(const p of pts){const z=d-p.dot(dir),y=(p.dot(up)-c)/z/ty;a=Math.max(a,y);b=Math.min(b,y);xm=Math.max(xm,Math.abs(p.x)/z/tx)}c+=(a+b)/2*ty*d}return[Math.max(a,-b),xm]};
+    for(let i=0;i<28;i++){const m=(lo+hi)/2,[a,b]=span(m);a<.88&&b<.88?hi=m:lo=m}span(hi);
+    const o={d:hi,el,t:up.clone().multiplyScalar(c)};fitCache.set(k,o);return o}
+  const crossing=BIG.find(b=>from<b&&to>=b),T1=still||from===to?0:crossing?5:2.5,TAIL=still?0:from===to?2.4:1.5,END=T1+TAIL;
+  const active=GROWTH.map((g,i)=>[i,to>g.dye[0]&&to<=g.full?g.dye[0]:-1]).sort((a,b)=>b[1]-a[1])[0][0];
+  // 題數 ↔ 動畫時間
+  const cum=[0];for(let i=from;i<to;i++)cum.push(cum[cum.length-1]+weight(i));
+  const qAt=u=>{if(from===to||u>=1)return to;const x=(u<.5?2*u*u:1-2*(1-u)*(1-u))*cum[cum.length-1];let i=0;while(cum[i+1]<x)i++;return from+i+(x-cum[i])/(cum[i+1]-cum[i])};
+  let t=still?END:0,prev=0,slow=0,frames=0,scale=1;
+  function place(){const u=T1?clamp(t/T1):1,e=smooth(crossing?(u-.3)/.7:u),f=fit(to),z=book.regions[crossing?4:active],k=1-e;
+    const el=lerp(f.el,crossing?.2:f.el*.92,k),d=lerp(f.d,crossing?f.d*.42:f.d*.8,k),tg=f.t.clone().lerp(crossing?V(z.x,2,z.z):V(z.x*.45,.6,z.z*.5),k);
+    cam.position.set(Math.sin(yaw)*Math.cos(el),Math.sin(el),Math.cos(yaw)*Math.cos(el)).multiplyScalar(d).add(tg);cam.lookAt(tg);
+    cam.near=Math.max(2,d-14);cam.far=d+34;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    const s=Math.max(.6,d/f.d);focus.set(d-.3,5.6*s);fogD.set(f.d+3.5,f.d+12.5)}
+  const focus=new Vector2,fogD=new Vector2;
+  /** 五區各有自己的進度；答題版讓五區共用同一個題數，之後的遊玩版可以分開給 */
+  function grow(Q){for(const[r,f]of updates)f(Q[r]);press.update(Q);
+    GROWTH.forEach((g,i)=>{page.uR.value[i]=smooth(ramp(Q[i],...g.dye))});shadowDirty=true}
+  function setQ(v){if(v===q)return;q=v;grow(Array(6).fill(v))}
+  function size(){const r=el.getBoundingClientRect(),W2=Math.max(2,Math.round(r.width)),H2=Math.max(2,Math.round(r.height)),p=Math.min(devicePixelRatio||1,2);if(W2===w&&H2===h&&p===dpr)return false;
+    w=W2;h=H2;dpr=p;fitCache.clear();targets(scale);return true}
+  function targets(s){renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);const a=Math.round(w*dpr*s),b=Math.round(h*dpr*s);rtS.setSize(a,b);rtO.setSize(a,b);rtC.setSize(a,b);rtB.setSize(a>>1,b>>1);rtA.setSize(a>>1,b>>1);cam.aspect=w/h}
+  const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=i/b|0}return r};
+  function draw(i){ // i<0：動態單張；i>=0：靜止後累積第 i 張，得到柔和陰影與細緻邊緣
+    place();const a=rtS.width,b=rtS.height,j=i<0?0:i;
+    if(i>0)cam.setViewOffset(a,b,halton(j,2)-.5,halton(j,3)-.5,a,b);else cam.clearViewOffset();
+    const R=i>0?Math.sqrt((j+.5)/N)*mood.softness:0,A=j*2.39996;sun.position.copy(sunAt).add(V(Math.cos(A)*R,Math.sin(A)*R*.6,Math.sin(A)*R));
+    if(shadowDirty||i>0){renderer.shadowMap.needsUpdate=true;shadowDirty=i>0}
+    renderer.setRenderTarget(rtS);renderer.render(scene,cam);
+    const ty=Math.tan(cam.fov*Math.PI/360);for(const u of[uB,uA,uX]){u.tC.value=rtS.texture;u.tD.value=rtS.depthTexture;u.uPx.value.set(1/a,1/b).multiplyScalar(u===uB?b/900:u===uX?2:1);u.uNF.value.set(cam.near,cam.far);u.uFo.value.copy(focus);u.uJ.value=i<0?0:halton(j,2);u.uTan.value.set(ty*cam.aspect,ty)}
+    uX.uFd.value.copy(fogD);uA.uSz.value.set(a,b);uX.tB.value=rtB.texture;uX.tA.value=rtA.texture;
+    pass(blurM,rtB);pass(aoM,rtA);
+    if(i<0){pass(outM,null);return}
+    pass(outM,rtO);T.value=rtO.texture;addM.uniforms.a.value=1/(i+1);pass(addM,rtC,false);
+    if(!still||i===N-1){T.value=rtC.texture;pass(cpM,null)}}
+  function wake(){if(!raf&&!dead)raf=requestAnimationFrame(tick)}
+  function tick(now){raf=0;if(dead||!visible)return;const dt=prev?Math.min(.05,(now-prev)/1000):0;const real=now-prev;prev=now;let moving=false;
+    if(t<END){t=Math.min(END,t+dt);moving=true;setQ(qAt(T1?clamp(t/T1):1));shadowDirty=true;
+      if(frames++>8&&real<200){slow=lerp(slow,real,.08);if(slow>23&&scale===1){scale=.72;targets(scale)}}}
+    if(Math.abs(yawTo-yaw)>.0004){yaw+=(yawTo-yaw)*(1-Math.exp(-dt*11));moving=true}else yaw=yawTo;
+    if(moving){samples=0;draw(-1);wake();return}
+    if(scale!==1){scale=1;targets(1);samples=0}
+    if(samples<N){draw(samples++);wake();if(samples===N){prev=0;cv.dataset.ready=q;if(onDone){const f=onDone;onDone=null;f(q)}}}
+    else prev=0}
+  const redraw=()=>{samples=0;shadowDirty=true;delete cv.dataset.ready;wake()};
+
+  el.appendChild(cv);size();setQ(still?to:from);
+  // 左右拖曳小幅轉動；上下滑動仍交給頁面
+  let id=null,x0=0,y0=0;const down=e=>{id=e.pointerId;x0=e.clientX;y0=yawTo;cv.style.cursor='grabbing'},move=e=>{if(e.pointerId!==id)return;const v=clamp(y0-(e.clientX-x0)/Math.max(280,w)*.7,-.26,.26);if(v!==yawTo){yawTo=v;try{cv.setPointerCapture(id)}catch{}delete cv.dataset.ready;wake()}},up=e=>{if(e.pointerId===id){id=null;cv.style.cursor='grab'}};
+  cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  const ro=new ResizeObserver(()=>{if(size())redraw()});ro.observe(el);
+  const io=new IntersectionObserver(e=>{visible=e[e.length-1].isIntersecting;if(visible){prev=0;wake()}});io.observe(el);
+  const lost=e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0},restored=()=>{shadowDirty=true;redraw()};
+  cv.addEventListener('webglcontextlost',lost);cv.addEventListener('webglcontextrestored',restored);
+  wake();
+  return()=>{dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();cv.removeEventListener('webglcontextlost',lost);cv.removeEventListener('webglcontextrestored',restored);
+    scene.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of[o.material].flat())if(m){m.map?.dispose();m.dispose()}});
+    for(const x of[fibre,page.uP.value,page.uC.value,rtS.depthTexture,rtS,rtB,rtA,rtO,rtC,blurM,aoM,outM,addM,cpM,qm.geometry,sun.shadow,press,...Object.values(mats)])x?.dispose?.();
+    renderer.dispose();renderer.forceContextLoss();cv.remove();pc.width=wc.width=1}}
+
+function webgl(){try{const c=document.createElement('canvas'),g=c.getContext('webgl2'),ok=!!(g&&(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float')));g?.getExtension('WEBGL_lose_context')?.loseContext();return ok}catch{return false}}
+
+/**
+ * 在 el 裡放一本花園立體書。先顯示 from 題，再長到 to 題。
+ * book：'sakura'；still：true 時直接顯示 to 題的靜止畫面；onDone（選用）：畫面靜止後呼叫一次。
+ */
+export function mountGarden(el,{book='sakura',from=0,to=0,still=false,onDone}={}){
+  if(!BOOKS.includes(book))throw new Error('沒有這本書：'+book);
+  let gone=false,stop=null;
+  const show=async()=>{
+    const {default:b}=await import(`./books/${book}.js`);if(gone)return;
+    const n=v=>clamp(Math.round(+v||0),0,b.ready);to=n(to);from=Math.min(n(from),to); // 只會長大，不倒退
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches)still=true;
+    const label=`${b.name}，已完成 ${to} 題`;
+    const flat=()=>{const i=new Image,s=STAGES.filter(k=>k<=to).pop();i.src=new URL(`./still/${book}-${s}${el.clientWidth<el.clientHeight*1.45?'-m':''}.webp`,import.meta.url);i.alt=label;i.style.cssText='display:block;width:100%;height:100%;object-fit:cover';el.appendChild(i);stop=()=>i.remove();onDone?.(to)};
+    if(!webgl())return flat();
+    try{stop=build(el,b,{from,to,still,onDone});el.querySelector('canvas')?.setAttribute('aria-label',label)}catch(e){console.error(e);el.replaceChildren();flat()}};
+  show().catch(e=>console.error(e));
+  return{destroy(){if(gone)return;gone=true;stop?.();stop=null}}}
