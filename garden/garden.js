@@ -234,6 +234,11 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
     for(const x of[fibre,page.uP.value,page.uC.value,rtS.depthTexture,rtS,rtB,rtA,rtO,rtC,blurM,aoM,outM,addM,cpM,qm.geometry,sun.shadow,press,...Object.values(mats)])x?.dispose?.();
     renderer.dispose();renderer.forceContextLoss();cv.remove();pc.width=wc.width=1}}}
 
+/** 已經改成長地圖的書；其餘仍是立體書 */
+const MAPS=['sakura'];
+/** 載入一本書的內容與對應的引擎，只下載這一本需要的檔案 */
+export async function loadBook(id){if(!MAPS.includes(id))return{book:(await import(`./books/${id}.js`)).default,build};const[m,b]=await Promise.all([import('./map.js'),import(`./books/${id}-map.js`)]);return{book:b.default,build:m.build,long:true}}
+
 export function webgl(){try{const c=document.createElement('canvas'),g=c.getContext('webgl2'),ok=!!(g&&(g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float')));g?.getExtension('WEBGL_lose_context')?.loseContext();return ok}catch{return false}}
 
 /**
@@ -245,10 +250,10 @@ export function mountGarden(el,{book='sakura',from=0,to=0,still=false,onDone,onF
   let gone=false,g=null;const n=v=>clamp(Math.round(+v||0),0,90);to=n(to);from=Math.min(n(from),to); // 只會長大，不倒退
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)still=true;
   const pic=poster(el,book,still?to:from);
-  const open=async first=>{const {default:b}=await import(`./books/${book}.js`);if(gone)return;
+  const open=async first=>{const{book:b,build:make}=await loadBook(book);if(gone)return;
     const label=`${b.name}，已完成 ${to} 題`;pic.alt=label;
     if(!webgl()){pic.src=posterURL(el,book,to);onDone?.(to);return}
-    g=await build(el,b,{from:first?from:to,to,still:first?still:true,onDone:first?onDone:null,onFrame,alive:()=>!gone,onLost:()=>{g?.destroy();g=null;pic.src=posterURL(el,book,to);if(!gone)setTimeout(()=>open(false).catch(fail),400)}});if(gone){g.destroy();g=null;return}
+    g=await make(el,b,{from:first?from:to,to,still:first?still:true,onDone:first?onDone:null,onFrame,alive:()=>!gone,onLost:()=>{g?.destroy();g=null;pic.src=posterURL(el,book,to);if(!gone)setTimeout(()=>open(false).catch(fail),400)}});if(gone){g.destroy();g=null;return}
     el.querySelector('canvas')?.setAttribute('aria-label',label)};
   const fail=e=>{if(gone)return;console.error(e);el.querySelector('canvas')?.remove();pic.src=posterURL(el,book,to);onDone?.(to)};
   open(true).catch(fail);

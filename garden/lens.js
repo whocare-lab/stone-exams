@@ -37,10 +37,10 @@ export function makeLens(renderer,mood){
   const pass=(m,rt,clear=true)=>{qm.material=m;renderer.setRenderTarget(rt);renderer.autoClear=clear;renderer.render(qs,qc);renderer.autoClear=true};
   const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=i/b|0}return r};
   const focus=new Vector2(30,30),fogD=new Vector2(90,200);
-  return{focus,fogD,halton,mats:[blurM,aoM,outM,addM,cpM],qs,qc,qm,
+  return{vignette:v=>{uX.uK.value.z=v},focus,fogD,halton,mats:[blurM,aoM,outM,addM,cpM],qs,qc,qm,
     size(a,b){rtS.setSize(a,b);rtO.setSize(a,b);rtC.setSize(a,b);rtB.setSize(a>>1,b>>1);rtA.setSize(a>>1,b>>1)},
     /** i<0：動態單張；i>=0：累積第 i 張 */
-    shoot(scene,cam,i){const a=rtS.width,b=rtS.height,j=Math.max(0,i);if(i>0)cam.setViewOffset(a,b,halton(j,2)-.5,halton(j,3)-.5,a,b);else cam.clearViewOffset();
+    shoot(scene,cam,i,tile){const a=rtS.width,b=rtS.height,j=Math.max(0,i),jx=i>0?halton(j,2)-.5:0,jy=i>0?halton(j,3)-.5:0;if(tile)cam.setViewOffset(tile.W,b,tile.x+jx,jy,a,b);else if(i>0)cam.setViewOffset(a,b,jx,jy,a,b);else cam.clearViewOffset();
       renderer.setRenderTarget(rtS);renderer.render(scene,cam);
       const ty=Math.tan(cam.fov*Math.PI/360);for(const u of[uB,uA,uX]){u.tC.value=rtS.texture;u.tD.value=rtS.depthTexture;u.uPx.value.set(1/a,1/b).multiplyScalar(u===uB?b/900:u===uX?2:1);u.uNF.value.set(cam.near,cam.far);u.uFo.value.copy(focus);u.uJ.value=i<0?0:halton(j,2);u.uTan.value.set(ty*cam.aspect,ty)}
       uX.uFd.value.copy(fogD);uA.uSz.value.set(a,b);uX.tB.value=rtB.texture;uX.tA.value=rtA.texture;pass(blurM,rtB);pass(aoM,rtA);

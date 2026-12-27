@@ -56,7 +56,7 @@ function racks(){const el=$('#sh');if(!el)return;const v=shelfOf(),done=doneBook
   else{if(v[id]>=BK.FULL){if(!confirm(`《${BK.bookOf(id).name}》要從頭開始嗎？`))return;v[id]=0}v.now=id;save('garden',v);look=''}
   go('#garden')}})}).catch(()=>{})}
 /** 作答時先把書準備好，交卷就不用等 */
-const warm=()=>{if(GARDEN)setTimeout(()=>{import('./garden/garden.js').catch(()=>{});import(`./garden/books/${shelfOf().now}.js`).catch(()=>{})},2500)};
+const warm=()=>{if(GARDEN)setTimeout(()=>{import('./garden/garden.js').then(m=>m.loadBook(shelfOf().now)).catch(()=>{})},2500)};
 async function garden(shelf){if(!BK)try{BK=await import('./garden/books.js')}catch{return go('')}
  const v=shelfOf(),id=look||v.now,q=v[id],b=BK.bookOf(id);look='';
  if(shelf){view('garden',`<div class="nar" style="padding-top:1.4rem"><h1 style="font-size:clamp(34px,4.6vw,56px)">選一本書</h1><p class="lead">每答完一題，選中的書就長大一點。換書不會弄丟進度。</p><div id="sh" style="margin-top:1.6rem"></div></div>`);scrollTo(0,0);return racks()}

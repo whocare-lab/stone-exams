@@ -49,14 +49,14 @@ const M=.034; // 白色切邊寬度
 export class Sheet{
   constructor(ink,density,lean=0,to=90){this.to=to;this.lean=lean;this.open=1;this.ink=ink;this.S=density;this.arts={};this.items=[];this.lights=[];this.lift=null}
   /** 登錄一張畫稿。box=[左,下,右,上]；th 紙厚 */
-  art(name,box,draw,{m=M,th=.05,ghost=null,flat=false,fine=1}={}){this.arts[name]={name,id:this.arts[name]?.id??Object.keys(this.arts).length,box:[box[0]-m-.02,box[1]-m-.02,box[2]+m+.02,box[3]+m+.02],draw,m,th,ghost,flat,fine};return this}
+  art(name,box,draw,{m=M,th=.05,ghost=null,flat=false,fine=1,seam=false}={}){this.arts[name]={name,id:this.arts[name]?.id??Object.keys(this.arts).length,box:[box[0]-m-.02,box[1]-m-.02,box[2]+m+.02,box[3]+m+.02],draw,m,th,ghost,flat,fine,seam};return this}
   /** 剪一份放到書上。flat 平放；pivot+pop 為立體書機關（從平躺翻起）；b/w 為長出來的題數 */
   put(name,o){if(!this.arts[name])throw new Error('沒有畫稿 '+name);if(o.b>this.to)return this; // 還沒長出來的紙片不印。只看 to，圖集排列才會固定，同樣題數畫面才會一樣
     const q=new Quaternion;
     if(o.flat)q.setFromEuler(new Euler(-Math.PI/2+(o.tilt||0),0,o.ry||0));else q.setFromEuler(new Euler(o.tilt??-.07,o.ry||0,o.rz||0,'YXZ'));
     const rest=new Matrix4().compose(V(o.x,o.y||0,o.z),q,V(o.s||1,(o.s||1)*(o.sy||1),1));
     // 立起的紙片以底部摺線為軸微微後傾，迎向讀者
-    if(!o.flat){const[x,y,z]=o.pivot||o.base||[o.x,o.y||0,o.z],h=new Matrix4;rest.premultiply(h.makeTranslation(-x,-y,-z)).premultiply(new Matrix4().makeRotationX(-this.lean));if(o.turn)rest.premultiply(new Matrix4().makeRotationY(o.turn));rest.premultiply(h.makeTranslation(x,y,z))}
+    if(!o.flat){const[x,y,z]=o.pivot||o.base||[o.x,o.y||0,o.z],h=new Matrix4;rest.premultiply(h.makeTranslation(-x,-y,-z)).premultiply(new Matrix4().makeRotationX(-this.lean)).premultiply(h.makeTranslation(x,y,z))}
     this.items.push({...o,name,rest});return this}
   /** 一盞燈的光暈：flat 是灑在地上的光，否則是燈周圍的光。b 是點亮的題數 */
   glow(o){if(o.b>this.to)return this;const p=V(o.x,o.y||0,o.z);if(!o.flat){const[x,y,z]=o.base||[o.x,o.y||0,o.z],L=this.lean,dy=p.y-y,dz=p.z-z;p.set(p.x,y+dy*Math.cos(L)+dz*Math.sin(L),z-dy*Math.sin(L)+dz*Math.cos(L))}this.lights.push({...o,p});return this}
@@ -73,7 +73,8 @@ export class Sheet{
     ca.width=cb.width=1;const t=new CanvasTexture(at);t.colorSpace=SRGBColorSpace;t.anisotropy=8;this.tex=t;this.W=W;this.H=H;return t}
   /** 每片紙最後噴一層：左上透亮、右下沉，帶細砂顆粒 */
   spray(x,a,S){if(!this.grain){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=rng(12);for(let i=0;i<9000;i++){g.fillStyle=r()<.55?`rgba(38,26,40,${r.in(.05,.26)})`:`rgba(255,246,225,${r.in(.05,.26)})`;const q=r.in(.5,1.5);g.fillRect(r()*256,r()*256,q,q)}this.grain=c}
-    x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';if(!a.ghost){const g=x.createLinearGradient(0,0,a.w*.35,a.h);g.addColorStop(0,'rgba(255,240,205,.20)');g.addColorStop(.45,'rgba(255,240,205,0)');g.addColorStop(1,a.flat?'rgba(40,24,44,.08)':'rgba(40,24,44,.30)');x.fillStyle=g;x.fillRect(0,0,a.w,a.h)}
+    x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';if(!a.ghost){const g=x.createLinearGradient(0,0,a.seam?0:a.w*.35,a.h); // seam：會左右相接的長帶，明暗只隨高度變化
+      g.addColorStop(0,'rgba(255,240,205,.20)');g.addColorStop(.45,'rgba(255,240,205,0)');g.addColorStop(1,a.flat?'rgba(40,24,44,.08)':'rgba(40,24,44,.30)');x.fillStyle=g;x.fillRect(0,0,a.w,a.h)}
     x.globalAlpha=a.ghost?.35:.8;x.fillStyle=x.createPattern(this.grain,'repeat');x.fillRect(0,0,a.w,a.h);x.restore()}
   /** 全部紙片合成一次繪製：每片由數層疊出厚度，最前面是印刷面，其餘是白色紙芯 */
   mesh(fibre,night=0){const N=7,g=new BufferGeometry,p=[],ix=[];for(let k=0;k<N;k++){const o=k*4;for(const[u,v]of[[0,0],[1,0],[1,1],[0,1]])p.push(u,v,k/(N-1));ix.push(o,o+1,o+2,o,o+2,o+3)}
