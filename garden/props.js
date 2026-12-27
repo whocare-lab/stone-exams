@@ -26,7 +26,7 @@ export function basics(S,T,places,{sign=['rose','pine','indigo','pine','rose'],t
 /** 場務：把紙片立到書上。floor(x,z) 是該處的地面高度 */
 export function hand(k,floor){const{put}=k,Y=floor||(x=>k.page(x)),big=n=>k.upright&&/sign/.test(n)?1.36:1;
   const t={Y,
-    stand(n,x,z,o={}){const y=(o.y??Y(x,z))-.005;put(n,{x,y,z,w:.8,...o,s:(o.s||1)*big(n)});if(o.tab)put('tab'+o.tab,{x:x+(o.tabX||0),y:Y(x,z)+.007,z:z+.075,flat:true,b:o.b,w:.5,r:o.r});return t},
+    stand(n,x,z,o={}){const y=(o.y??Y(x,z))-.005;put(n,{x,y,z,w:.8,...o,s:(o.s||1)*big(n)});if(o.tab)put('tab'+o.tab,{x:x+(o.tabX||0),y:Y(x,z)+.007,z:z+.075,flat:true,b:o.b,w:.5});return t},
     /** 線稿先立著，彩色長出來時換掉 */
     pair(n,x,z,o={}){put('g-'+n,{x,y:(o.y??Y(x,z))-.005,z:z-.03,...o,lit:undefined,b:-9,s:(o.s||1)*big(n),end:[o.b,o.b+.35]});return t.stand(n,x,z,o)},
     /** 一棟多片組成的建物，共用同一條翻起的摺線。parts:[名稱,dx,dy,dz,選項] */

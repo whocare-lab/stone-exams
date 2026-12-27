@@ -85,7 +85,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   book.regions.forEach((z,i)=>{const s=GROWTH[i];z.build({r:rng(book.seed*100+i),s,i,z,upright,put:(n,o)=>press.put(n,{r:i,...o}),glow:o=>press.glow({r:i,...o}),page:x=>pageY(x)+PAGE_Y})});
   // 金線：走過的路一針一針縫上
   for(const t of book.paths){const p=curve(t.pts.map(a=>V(a[0],0,a[1])),160);let len=0;for(let i=1;i<p.length;i++)len+=p[i].distanceTo(p[i-1]);let next=.12,run=0;
-    for(let i=1;i<p.length;i++){run+=p[i].distanceTo(p[i-1]);if(run>=next){next+=.29;const d=V().subVectors(p[i],p[i-1]);press.put('stitch',{x:p[i].x,y:pageY(p[i].x)+PAGE_Y+.004,z:p[i].z,flat:true,ry:Math.atan2(-d.z,d.x),b:lerp(t.sew[0],t.sew[1]-.25,run/len),w:.22,r:t.r??5})}}}
+    for(let i=1;i<p.length;i++){run+=p[i].distanceTo(p[i-1]);if(run>=next){next+=.29;const d=V().subVectors(p[i],p[i-1]);press.put('stitch',{ground:true,x:p[i].x,y:pageY(p[i].x)+PAGE_Y+.004,z:p[i].z,flat:true,ry:Math.atan2(-d.z,d.x),b:lerp(t.sew[0],t.sew[1]-.25,run/len),w:.22,r:t.r??5})}}}
   book.scenery({play,r:rng(book.seed+4),upright,put:(n,o)=>press.put(n,{r:5,...o}),glow:o=>press.glow({r:5,...o}),page:x=>pageY(x)+PAGE_Y});
   press.few=to<20;freed(await press.print(phone?3584:4096,rest));scene.add(press.mesh(fibre,mood.night||0));if(press.lights.length)scene.add(press.halos(mood.glow));await rest(1);
 

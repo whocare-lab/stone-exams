@@ -2,20 +2,21 @@
 import {build,webgl,poster,posterURL,GROWTH} from './garden.js';
 import {Press} from './print.js';
 
-const CSS=`.gp,.gp *{box-sizing:border-box}.gp{position:relative;display:flex;flex-direction:column;width:100%;height:100%;background:#08162a;color:#f4e8d0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+const CSS=`.gp{--b:#08162a;--i:#f4e8d0;--c:#1b3350;--f:#28503f;--l:#f4e8d040;--h:#b5414c;--d:#dd9c3c}
+.gp,.gp *{box-sizing:border-box}.gp{position:relative;display:flex;flex-direction:column;width:100%;height:100%;background:var(--b);color:var(--i);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
 .gp-s{position:relative;flex:1;min-height:0}.gp-s canvas{position:absolute;inset:0;width:100%;height:100%}
 .gp-b{flex:none;width:min(760px,100%);margin:0 auto;padding:4px 16px max(16px,env(safe-area-inset-bottom));text-align:center}
 .gp-t{min-height:3.1em;margin:0 0 10px;font-size:18px;line-height:1.55;display:grid;place-items:center;text-wrap:balance}
-.gp-l{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.gp button{font:inherit;color:inherit;cursor:pointer;border-radius:10px;border:1px solid #f4e8d040;background:#1b3350;min-height:56px;padding:6px 2px;font-weight:700;font-size:16px}
-.gp button:focus-visible{outline:3px solid #dd9c3c;outline-offset:2px}.gp-l i{display:block;margin-top:4px;font-style:normal;font-size:12px;letter-spacing:3px;color:#dd9c3c}.gp-l [data-full]{background:#28503f}.gp-l [aria-disabled=true]{opacity:.55}
-.gp-r{display:flex;gap:8px;margin-top:8px}.gp-r button{flex:1;min-height:50px}.gp .gp-h{background:#b5414c;border-color:#b5414c}.gp [hidden]{display:none!important}
+.gp-l{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.gp button{font:inherit;color:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--l);background:var(--c);min-height:56px;padding:6px 2px;font-weight:700;font-size:16px}
+.gp button:focus-visible{outline:3px solid #dd9c3c;outline-offset:2px}.gp-l i{display:block;margin-top:4px;font-style:normal;font-size:12px;letter-spacing:3px;color:var(--d)}.gp-l [data-full]{background:var(--f)}.gp-l [aria-disabled=true]{opacity:.55}
+.gp-r{display:flex;gap:8px;margin-top:8px}.gp-r button{flex:1;min-height:50px}.gp .gp-h{background:var(--h);border-color:var(--h);color:#fff}.gp [hidden]{display:none!important}
 @media(max-height:520px){.gp-t{min-height:1.6em;margin-bottom:6px;font-size:16px}.gp button{min-height:44px}}`;
 
 /**
  * 在 el 裡放一本可以玩的書；el 要有寬高。
  * 每塊土地點 3 次：樹苗 → 半開 → 滿開；前四塊都滿開，中央才會解鎖。
  */
-export function mountPlay(el,{book='sakura'}={}){
+export function mountPlay(el,{book='sakura',onDone}={}){
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches,box=document.createElement('div');box.className='gp';
   box.innerHTML=`<style>${CSS}</style><div class="gp-s"></div><div class="gp-b"><p class="gp-t" role="status"></p><div class="gp-l" role="group" aria-label="選一塊土地" hidden></div><div class="gp-r"><button class="gp-h" data-o>翻開這本書</button><button data-p hidden>存成圖片</button><button data-n hidden>重新開始</button></div></div>`;
   el.appendChild(box);const $=s=>box.querySelector(s),stage=$('.gp-s'),say=t=>$('.gp-t').textContent=t;
@@ -28,13 +29,13 @@ export function mountPlay(el,{book='sakura'}={}){
   // 3D 還沒準備好就點了也沒關係：先記住，準備好立刻接著演
   const move=o=>{if(!g){flat();want=o;return}g.act({...o,instant:still})};
   function reset(){L=[0,0,0,0,0];opened=false;play.start=Q();play.open=0;play.kid={a:b.stops[0],b:b.stops[0],u:1};$('.gp-l').hidden=true;$('[data-o]').hidden=false;$('[data-p]').hidden=$('[data-n]').hidden=true;say('輕點封面，翻開這本書。')}
-  function openBook(){if(opened||!b)return;opened=true;$('[data-o]').hidden=true;$('.gp-l').hidden=false;$('[data-p]').hidden=false;chips();move({open:1,T:2.6,tail:.2});say('點一塊土地，種下第一株樹苗。')}
+  function openBook(){if(opened||!b)return;opened=true;$('[data-o]').hidden=true;$('.gp-l').hidden=false;$('[data-p]').hidden=false;chips();move({open:1,T:2.6,tail:.2});say('點一塊土地，看看會長出什麼。')}
   function grow(i){if(i<0)return;const four=L.slice(0,4);
     if(i===4&&four.some(l=>l<3)){say(`老櫻還在睡。先讓四個地方都滿開，還差 ${four.reduce((a,l)=>a+3-l,0)} 下。`);return}
     if(L[i]===3){say(i===4?b.lines[4][2]:`${b.places[i]}已經滿開了，點別的地方看看。`);return}
     L[i]++;const end=L.every(l=>l===3);const k=play.kid,p=[k.a[0]+(k.b[0]-k.a[0])*k.u,k.a[1]+(k.b[1]-k.a[1])*k.u];play.kid={a:p,b:b.stops[i],u:still?1:0};
     move({Q:Q(),T:end?4.6:L[i]===2?2.4:1.9,tail:end?1.4:1,near:end?null:b.regions[i],burst:end});chips();
-    const last=!end&&L.slice(0,4).every(l=>l===3)&&i!==4;say(last?`${b.lines[i][2]}中央的老櫻解鎖了！`:b.lines[i][L[i]-1]);if(end)$('[data-n]').hidden=false}
+    const last=!end&&L.slice(0,4).every(l=>l===3)&&i!==4;say(last?`${b.lines[i][2]}中央的老櫻解鎖了！`:b.lines[i][L[i]-1]);if(end){$('[data-n]').hidden=false;onDone?.(book)}}
   /** 存成 1080×1350：上方書名，下方五個地名 */
   async function picture(){if(busy)return;busy=true;const old=$('.gp-t').textContent;say('正在準備圖片…');await new Promise(r=>setTimeout(r,60));
     try{const{default:T}=await import(`./books/${book}-type.js`),W=1080,H=1350;let c;
@@ -47,5 +48,5 @@ export function mountPlay(el,{book='sakura'}={}){
   function start(){g?.destroy();g=null;want=null;reset();flat();if(webgl())make()}
   async function make(){const me=++turn;try{const x=await build(stage,b,{play,alive:()=>!gone&&me===turn,onLost(){g?.destroy();g=null;flat();setTimeout(()=>{if(gone)return;play.start=Q();play.open=opened?1:0;make()},400)}});if(gone||me!==turn)return x.destroy();g=x;stage.querySelector('canvas').setAttribute('aria-label',`${b.name}，紙雕立體書`);if(want){const o=want;want=null;g.act({...o,Q:Q(),open:opened?1:0,instant:still})}}catch(e){if(e.message!=='closed'){console.error(e);flat()}}}
   box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!b)return;if(t.dataset.i)grow(+t.dataset.i);else if('o'in t.dataset)openBook();else if('p'in t.dataset)picture();else if('n'in t.dataset){if(!g)return start();reset();g.act({Q:Q(),open:0,T:1.5,tail:.1,instant:still})}});
-  import(`./books/${book}.js`).then(m=>{if(gone)return;b=m.default;start()}).catch(e=>{console.error(e);say('書打不開。請檢查網路，再重新整理。')});
+  import(`./books/${book}.js`).then(m=>{if(gone)return;b=m.default;const u=b.mood.ui;if(u)for(const[k,v]of[['b',u.bg],['i',u.ink],['c',u.chip],['f',u.full],['l',u.line],['h',u.hot],['d',u.dot]])box.style.setProperty('--'+k,v);start()}).catch(e=>{console.error(e);say('書打不開。請檢查網路，再重新整理。')});
   return{destroy(){if(gone)return;gone=true;g?.destroy();g=null;box.remove()}}}
