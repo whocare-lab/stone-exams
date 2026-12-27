@@ -46,6 +46,7 @@ D 阿里山
 | `*.flow.js` | 讓題目圖片在手機上放大重排的位置資料，由 `tools/reflow.py` 產生 |
 | `parse.js` | 把純文字變成題目 |
 | `app.js`、`style.css` | 作答功能與外觀 |
+| `garden/` | 答題就會長大的三本紙雕立體書，可以單獨搬走使用；`garden/play.html` 不用答題也能玩 |
 | `starter/` | 空白範本的原始檔 |
 | `tools/build.py` | 產生空白範本與離線版壓縮檔 |
 
