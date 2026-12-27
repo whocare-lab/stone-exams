@@ -56,7 +56,7 @@ export class Sheet{
     if(o.flat)q.setFromEuler(new Euler(-Math.PI/2+(o.tilt||0),0,o.ry||0));else q.setFromEuler(new Euler(o.tilt??-.07,o.ry||0,o.rz||0,'YXZ'));
     const rest=new Matrix4().compose(V(o.x,o.y||0,o.z),q,V(o.s||1,(o.s||1)*(o.sy||1),1));
     // 立起的紙片以底部摺線為軸微微後傾，迎向讀者
-    if(!o.flat){const[x,y,z]=o.pivot||o.base||[o.x,o.y||0,o.z],h=new Matrix4;rest.premultiply(h.makeTranslation(-x,-y,-z)).premultiply(new Matrix4().makeRotationX(-this.lean)).premultiply(h.makeTranslation(x,y,z))}
+    if(!o.flat){const[x,y,z]=o.pivot||o.base||[o.x,o.y||0,o.z],h=new Matrix4;rest.premultiply(h.makeTranslation(-x,-y,-z)).premultiply(new Matrix4().makeRotationX(-this.lean));if(o.turn)rest.premultiply(new Matrix4().makeRotationY(o.turn));rest.premultiply(h.makeTranslation(x,y,z))}
     this.items.push({...o,name,rest});return this}
   /** 一盞燈的光暈：flat 是灑在地上的光，否則是燈周圍的光。b 是點亮的題數 */
   glow(o){if(o.b>this.to)return this;const p=V(o.x,o.y||0,o.z);if(!o.flat){const[x,y,z]=o.base||[o.x,o.y||0,o.z],L=this.lean,dy=p.y-y,dz=p.z-z;p.set(p.x,y+dy*Math.cos(L)+dz*Math.sin(L),z-dy*Math.sin(L)+dz*Math.cos(L))}this.lights.push({...o,p});return this}

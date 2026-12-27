@@ -259,3 +259,5 @@ export default {
     const eu=new Euler,Q=new Quaternion,P=V(),K=V();for(let i=0;i<180;i++){const y=r.in(.5,5.5),z=r.in(-3,4.8),d=r.in(0,.4),a=r()*6.28,k=r.in(2,5),s=r.in(1.0,1.7);put('petal'+i%3,{x:0,y:0,z:0,fly:(u,m,few)=>{if(few&&i>54)return 0;const t=(u-.42-d*.62)/.33;if(t<=0||t>=1)return 0;const g=Math.sin(Math.PI*t)*s;m.compose(P.set(lerp(-8.5,few?2:9,t),y+Math.sin(t*5+a)*.7-t*.9,z+Math.cos(t*4+a)*.7),Q.setFromEuler(eu.set(a+t*k*3,t*k*4,a)),K.set(g,g,g));return g}})}
     for(let i=0;i<18;i++){const s=i%2?1:-1;put('petal'+i%3,{x:s*r.in(7.5,9),y:-.85,z:r.in(-5,5.4),flat:true,ry:r()*6,s:r.in(.9,1.2),b:lerp(8,19.5,r()),w:.3})}}
 };
+// 長地圖沿用同一套畫稿
+export {CLOUDS,TRUNKS,VIEW,INK,KRAFT,PLACE,drawCloud,drawTrunk,leaf,bg};
