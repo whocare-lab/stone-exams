@@ -23,7 +23,7 @@ function point(q,a){if(!a)return 0;if(!q.multi)return a.length===1&&q.k.includes
 const r2=x=>Math.round(x*100)/100,keyText=q=>[...q.k].join(q.multi?'、':' 或 ');
 
 /* ── 共用 ── */
-function view(v,html,t){clearInterval(timer);root.dataset.t=t||g;document.body.dataset.v=v;main.innerHTML=html;$('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue(v==='home'?'--stage':'--bg').trim()}
+function view(v,html,t){clearInterval(timer);book?.destroy();book=null;root.dataset.t=t||g;document.body.dataset.v=v;main.innerHTML=html;$('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue(v==='home'?'--stage':'--bg').trim()}
 function say(h,body,btns=''){pop.className='';pop.innerHTML=`<h2>${h}</h2><p>${body}</p><div class="row">${btns}<button class="btn" data-close>關閉</button></div>`;if(!pop.open)pop.showModal()}
 pop.addEventListener('click',e=>{if(e.target===pop||e.target.closest('[data-close]'))pop.close()});
 const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}};
@@ -33,6 +33,18 @@ const big=on=>{root.classList.toggle('big',on);$('#big').textContent=on?'一般�
 $('#big').onclick=()=>{big(!root.classList.contains('big'));if(document.body.dataset.v==='quiz')show(true)};big(read('big',false));
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
 const go=h=>{if(location.hash===h||(!h&&!location.hash))route();else location.hash=h};
+
+
+/* ── 櫻前線：答題就會長大的立體書。三種考試共用一本，只存在這台裝置 ── */
+const GARDEN=!STARTER&&!only,FULL=90,NEXT=[[5,'東京的第一棵櫻花樹就會立起來'],[10,'金線會縫到京都'],[15,'京都的枝垂櫻會滿開'],[20,'富士山下的老櫻會開花，半本書都醒來'],[30,'函館會掀開描圖紙'],[45,'函館的煙火會全部亮起'],[60,'富良野的花田會上色'],[75,'富良野會滿開'],[90,'整本書會全部盛開']];
+let book=null;const bloom=()=>Math.min(FULL,read('garden',{}).sakura||0);
+const ahead=q=>{const n=NEXT.find(x=>x[0]>q);return n?`再答 ${n[0]-q} 題，${n[1]}。`:'五個地方都盛開了，這條花路是你一題一題走出來的。'};
+const shot=q=>[0,...NEXT.map(x=>x[0])].filter(x=>x<=q).pop();
+const cover=q=>`<img src="garden/still/sakura-${shot(q)}.webp" width="1600" height="900" loading="lazy" alt="紙雕立體書「櫻前線」，已完成 ${q} 題">`;
+/** 把書放進 #gd，從 from 題長到 to 題；載不到 3D 時改放靜態圖 */
+function plant(from,to){const el=$('#gd');if(!el)return;const flat=()=>{if(el.isConnected)el.innerHTML=cover(to)};if(LOCAL)return flat();
+ import('./garden/garden.js').then(m=>{if(el.isConnected)book=m.mountGarden(el,{book:'sakura',from,to})}).catch(e=>{console.warn(e);flat()})}
+function garden(){const q=bloom();view('garden',`<div class="nar" style="padding-top:1.4rem"><h1 style="font-size:clamp(34px,4.6vw,56px)">櫻前線</h1><p class="lead">一本會長大的紙雕立體書。每答完一題，花就往前開一點。</p></div><div class="w"><div class="garden" id="gd"></div></div><div class="nar"><p class="grown"><b>${q}</b> / ${FULL} 題　${ahead(q)}</p><div class="row" style="margin-top:1rem"><button class="btn hot" id="gp">去答題</button></div><p class="note">左右滑可以轉動書本。進度只存在這台裝置。</p></div>`);$('#gp').onclick=()=>go('#'+(GK.includes(g)?g:GK[0]));scrollTo(0,0);plant(q,q)}
 
 /* ── 首頁 ── */
 const PROMPT=`請把我提供的內容，改寫成選擇題，嚴格照下面的格式輸出，不要加其他說明，也不要用表格或 Markdown。
@@ -73,6 +85,7 @@ function home(){
  if(!GK.includes(g))g=GK[0];const o=GROUPS;
  view('home',`<section class="stage ${o[g].film?'':'plain'}" aria-label="選擇考試"><div class="film">${GK.map(k=>film(k,k===g)).join('')}</div><div class="w say"><h1 id="ht"></h1><p id="hl"></p><p id="hs"></p><button class="btn hot" id="hg">開始練習</button>${STARTER?'':'<button class="by" id="by" type="button" aria-label="認識石頭哥"><img src="art/avatar.webp" alt="" width="44" height="44"><span><b>石頭哥</b><small>元智大學DBA博士生｜<wbr>教育部部定講師</small></span></button>'}</div></section>
  <div class="w"><div class="tabs" role="tablist" ${GK.length<2?'hidden':''}>${GK.map(k=>`<button role="tab" data-k="${k}">${o[k].film?`<img src="art/${o[k].film}.webp" alt="">`:''}<span><b>${o[k].t}</b><small>${sum(papers(k)).toLocaleString()} 題</small></span><i></i></button>`).join('')}</div></div>
+ ${GARDEN?`<section class="w sec"><h2>答題，讓這本書開花</h2><p class="lead">跟著櫻花走過東京、京都、富士山、函館和富良野。${ahead(bloom())}</p><a class="garden pic" href="#garden">${cover(bloom())}<span>已完成 ${bloom()} / ${FULL} 題</span></a></section>`:''}
  ${mine.length?`<section class="w sec"><h2>我的題庫</h2><p class="lead">您自己出的 ${mine.length} 份題庫，共 ${sum(papers('mine'))} 題。</p><div class="row" style="margin-top:1.2rem"><button class="btn hot" id="hm">開始練習</button><a class="btn" href="#make">再出一份</a></div></section>`:''}
  ${STARTER?'<section class="w sec" id="code"><h2>換成您的題目</h2><p class="lead">用記事本打開「my-bank.js」，照著範例改題目，存檔後重新整理這一頁就會更新。</p></section>':`<section class="w sec" id="code"><h2>拿回去，改成自己的</h2><p class="lead">題庫和程式碼全部公開、免費。您可以直接出題，也可以整包帶走，改成自己家的版本。</p>
  <div class="two"><ol class="steps">
@@ -109,6 +122,7 @@ function setup(){
  <div style="margin-top:1rem"><label class="chk"><input type="checkbox" id="inst" ${inst?'checked':''}>每答一題就看答案</label>${cs.some(c=>c.diagram.length)?`<label class="chk"><input type="checkbox" id="skip" ${skip?'checked':''}>先略過圖表題</label>`:''}${dr<n?`<label class="chk"><input type="checkbox" id="sol" ${sol?'checked':''} ${dr?'':'disabled'}>只練有解析的題目（${dr} 題）</label>`:''}</div>
  <button class="btn go ${R?'':'hot'}" id="st">開始練習 ${cnt} 題</button><p class="note" id="ms" role="status">${g==='gsat'?'多選題每錯一個選項扣 2/選項數 分，最低 0 分。練習分數不換算級分。':''}</p></section>
  <aside class="side"><h2>錯題本</h2><p>${w.length?`累積 ${w.length} 題，答對就會移出。`:'答錯的題目會自動收進來。'}</p><div class="row" style="margin-top:.7rem"><button class="btn" id="wr" ${w.length?'':'disabled'}>練錯題</button></div>
+ ${GARDEN?`<h2>櫻前線</h2><p>已完成 ${bloom()} / ${FULL} 題。${ahead(bloom())}</p><div class="row" style="margin-top:.7rem"><a class="btn" href="#garden">看我的書</a></div>`:''}
  <h2>練習紀錄</h2>${h.length?`<ul class="log">${h.slice(0,6).map(x=>`<li><span>${esc(x.name)}<br><small class="note">${esc(x.date)}</small></span><b>${x.score} / ${x.n}</b></li>`).join('')}</ul>`:'<p>交卷後，成績會出現在這裡。</p>'}
  ${G.mb&&!LOCAL?`<h2>離線練習</h2><p id="dl">約 ${G.mb} MB，建議連 Wi-Fi 再下載。</p><div class="row" style="margin-top:.7rem"><button class="btn" id="dn">下載離線題庫</button></div>`:''}
  ${G.mb?`<h2>試題出處</h2><p><a href="${LOCAL?REPO+'/blob/main/':''}${g}/SOURCES.md">查看來源清單</a></p>`:g==='mine'?'<h2>管理題庫</h2><p><a href="#make">修改、分享或刪除</a></p>':''}</aside></div>`);
@@ -168,10 +182,10 @@ function explain(q,a,c){
  else h+='<p style="margin-top:.6rem">這題的解析還在整理中。可以先對照原卷，找出支持答案的句子。</p>';
  return h+(q.u?`<p class="note"><a href="${esc(q.u)}#page=${q.p}" target="_blank" rel="noopener">官方原卷第 ${q.p} 頁</a></p>`:'')+'</section>'}
 function hand(){const m=run.ids.filter(i=>!run.answers[i]).length;if(m){say('要交卷嗎？',`還有 ${m} 題沒有作答，會算 0 分。`,'<button class="btn hot" id="yes">交卷</button>');$('#yes').onclick=()=>{pop.close();finish()}}else finish()}
-function finish(){let s=0;for(const i of run.ids){const p=point(ques(i),run.answers[i]);s+=p;if(p===1)delete wrong[i];else wrong[i]=1}run.score=r2(s);review=true;delete resume[g];save('resume',resume);save('wrong',wrong);hist[g]=[{name:run.name,score:run.score,n:run.ids.length,date:new Date().toLocaleDateString('zh-TW')},...(hist[g]||[])].slice(0,20);save('history',hist);result()}
+function finish(){let s=0;if(GARDEN){const a=bloom(),b=Math.min(FULL,a+run.ids.filter(i=>run.answers[i]).length);run.grow=[a,b];save('garden',{...read('garden',{}),sakura:b})}for(const i of run.ids){const p=point(ques(i),run.answers[i]);s+=p;if(p===1)delete wrong[i];else wrong[i]=1}run.score=r2(s);review=true;delete resume[g];save('resume',resume);save('wrong',wrong);hist[g]=[{name:run.name,score:run.score,n:run.ids.length,date:new Date().toLocaleDateString('zh-TW')},...(hist[g]||[])].slice(0,20);save('history',hist);result()}
 function result(){const bad=run.ids.filter(i=>point(ques(i),run.answers[i])<1),n=run.ids.length;
- view('result',`<div class="nar" style="padding-block:1.6rem 0"><h2>${esc(run.name)}</h2><p class="score">${run.score}<small> / ${n} 分</small></p><p style="margin-top:.8rem">${bad.length?`答對 ${n-bad.length} 題，還有 ${bad.length} 題可以再練。按題號看解析。`:'全部答對了。'}</p><div class="cells">${run.ids.map((i,k)=>`<button data-i="${k}" class="${bad.includes(i)?'no':'ok'}" aria-label="第 ${k+1} 題，${bad.includes(i)?'未得滿分':'答對'}">${k+1}</button>`).join('')}</div><div class="row" style="margin-top:1.6rem">${bad.length?`<button class="btn hot" id="rt">重練這 ${bad.length} 題</button>`:''}<button class="btn ${bad.length?'':'hot'}" id="bk">再選一回</button></div></div>`,g);
- main.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{run.i=+b.dataset.i;show()});if(bad.length)$('#rt').onclick=()=>begin('retry',bad);$('#bk').onclick=()=>go('#'+g);scrollTo(0,0)}
+ view('result',`<div class="nar" style="padding-block:1.6rem 0"><h2>${esc(run.name)}</h2><p class="score">${run.score}<small> / ${n} 分</small></p><p style="margin-top:.8rem">${bad.length?`答對 ${n-bad.length} 題，還有 ${bad.length} 題可以再練。按題號看解析。`:'全部答對了。'}</p>${run.grow?`<div class="garden" id="gd"></div><p class="grown"><b>${run.grow[1]}</b> / ${FULL} 題　${ahead(run.grow[1])}</p>`:''}<div class="cells">${run.ids.map((i,k)=>`<button data-i="${k}" class="${bad.includes(i)?'no':'ok'}" aria-label="第 ${k+1} 題，${bad.includes(i)?'未得滿分':'答對'}">${k+1}</button>`).join('')}</div><div class="row" style="margin-top:1.6rem">${bad.length?`<button class="btn hot" id="rt">重練這 ${bad.length} 題</button>`:''}<button class="btn ${bad.length?'':'hot'}" id="bk">再選一回</button></div></div>`,g);
+ main.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{run.i=+b.dataset.i;show()});if(bad.length)$('#rt').onclick=()=>begin('retry',bad);$('#bk').onclick=()=>go('#'+g);scrollTo(0,0);if(run.grow){plant(...run.grow);run.grow=[run.grow[1],run.grow[1]]}}
 
 /* ── 自己出題 ── */
 const toText=qs=>qs.map(q=>[q.s,...q.o.map((o,i)=>'ABCDE'[i]+' '+o),'答案：'+q.k,...(q.e?.note?['解析：'+q.e.note]:[])].join('\n')).join('\n\n');
@@ -207,6 +221,7 @@ async function route(){
  if(h.startsWith('share=')){try{const t=await unpack(location.hash.slice(7)),i=t.indexOf('\n');history.replaceState(null,'','#make');edit=null;make({name:t.slice(0,i),qs:[],text:t.slice(i+1)});$('#mg').textContent='這是別人分享給您的題庫，按「存成題庫」就能開始練。'}catch{location.hash='';}scrollTo(0,0);return}
  if(h==='quiz'){if(run)return review?result():show();const l=read('last','');if(GROUPS[l]&&resume[l]?.ids.every(paperOf)){g=l;setup();return begin('resume')}return go('')}
  if(h==='make'){make();scrollTo(0,0);return}
+ if(h==='garden'&&GARDEN)return garden();
  if(h==='code'){home();$('#code').scrollIntoView();return}
  if(GROUPS[h]){g=h;setup();scrollTo(0,0);return}
  home();scrollTo(0,0)}
