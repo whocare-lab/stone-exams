@@ -3,7 +3,7 @@
 | 套件 | 版本 | 授權 | 用途 | 檔案 |
 |---|---|---|---|---|
 | [three.js](https://threejs.org/) | 0.188.0 | MIT | 即時 3D 繪圖 | `three.min.js`（只打包用到的部分） |
-| [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC) | Black | SIL OFL 1.1 | 牌子上的字，已轉成線條 | `books/sakura-type.js` |
+| [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC) | Black | SIL OFL 1.1 | 牌子上的字，已轉成線條 | `books/*-type.js` |
 
 打包工具為 [esbuild](https://esbuild.github.io/)（MIT），只在製作時使用，沒有放進這個資料夾。
 

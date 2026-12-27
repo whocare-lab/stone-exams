@@ -24,18 +24,18 @@ export function mountPlay(el,{book='sakura',onDone}={}){
   // 每一區三個階段對應的進度；書本整體進度由總點數決定
   const at=(i,l)=>{const G=GROWTH[i];return[G.open[0],G.rise[0]-.1,G.rise[1],90][l]},Q=()=>[...L.map((l,i)=>at(i,l)),L.reduce((a,l)=>a+l,0)*6];
   const play={start:null,kid:null,tap:i=>i===-1?(opened?null:openBook()):opened&&grow(i)};
-  const chips=()=>{$('.gp-l').innerHTML=b.places.map((n,i)=>{const lock=i===4&&L.slice(0,4).some(l=>l<3);return`<button data-i="${i}" ${L[i]===3?'data-full':''} aria-disabled="${lock}" aria-label="${n}，${lock?'還沒解鎖':['還沒開始','樹苗','半開','滿開'][L[i]]}">${n}<i aria-hidden="true">${lock?'未解鎖':'●'.repeat(L[i])+'○'.repeat(3-L[i])}</i></button>`}).join('')};
+  const chips=()=>{$('.gp-l').innerHTML=b.places.map((n,i)=>{const lock=i===4&&L.slice(0,4).some(l=>l<3);return`<button data-i="${i}" ${L[i]===3?'data-full':''} aria-disabled="${lock}" aria-label="${n}，${lock?'還沒解鎖':['還沒開始','第一階段','第二階段','完成'][L[i]]}">${n}<i aria-hidden="true">${lock?'未解鎖':'●'.repeat(L[i])+'○'.repeat(3-L[i])}</i></button>`}).join('')};
   const flat=()=>{pic.src=posterURL(stage,book,opened?Q()[5]:'cover');pic.alt=b.name};
   // 3D 還沒準備好就點了也沒關係：先記住，準備好立刻接著演
   const move=o=>{if(!g){flat();want=o;return}g.act({...o,instant:still})};
   function reset(){L=[0,0,0,0,0];opened=false;play.start=Q();play.open=0;play.kid={a:b.stops[0],b:b.stops[0],u:1};$('.gp-l').hidden=true;$('[data-o]').hidden=false;$('[data-p]').hidden=$('[data-n]').hidden=true;say('輕點封面，翻開這本書。')}
   function openBook(){if(opened||!b)return;opened=true;$('[data-o]').hidden=true;$('.gp-l').hidden=false;$('[data-p]').hidden=false;chips();move({open:1,T:2.6,tail:.2});say('點一塊土地，看看會長出什麼。')}
   function grow(i){if(i<0)return;const four=L.slice(0,4);
-    if(i===4&&four.some(l=>l<3)){say(`老櫻還在睡。先讓四個地方都滿開，還差 ${four.reduce((a,l)=>a+3-l,0)} 下。`);return}
-    if(L[i]===3){say(i===4?b.lines[4][2]:`${b.places[i]}已經滿開了，點別的地方看看。`);return}
+    if(i===4&&four.some(l=>l<3)){say(`${b.words.lock}還差 ${four.reduce((a,l)=>a+3-l,0)} 下。`);return}
+    if(L[i]===3){say(i===4?b.lines[4][2]:`${b.places[i]}${b.words.full}，點別的地方看看。`);return}
     L[i]++;const end=L.every(l=>l===3);const k=play.kid,p=[k.a[0]+(k.b[0]-k.a[0])*k.u,k.a[1]+(k.b[1]-k.a[1])*k.u];play.kid={a:p,b:b.stops[i],u:still?1:0};
     move({Q:Q(),T:end?4.6:L[i]===2?2.4:1.9,tail:end?1.4:1,near:end?null:b.regions[i],burst:end});chips();
-    const last=!end&&L.slice(0,4).every(l=>l===3)&&i!==4;say(last?`${b.lines[i][2]}中央的老櫻解鎖了！`:b.lines[i][L[i]-1]);if(end){$('[data-n]').hidden=false;onDone?.(book)}}
+    const last=!end&&L.slice(0,4).every(l=>l===3)&&i!==4;say(last?`${b.lines[i][2]}${b.words.open}`:b.lines[i][L[i]-1]);if(end){$('[data-n]').hidden=false;onDone?.(book)}}
   /** 存成 1080×1350：上方書名，下方五個地名 */
   async function picture(){if(busy)return;busy=true;const old=$('.gp-t').textContent;say('正在準備圖片…');await new Promise(r=>setTimeout(r,60));
     try{const{default:T}=await import(`./books/${book}-type.js`),W=1080,H=1350;let c;

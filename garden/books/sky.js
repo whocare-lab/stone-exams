@@ -7,7 +7,7 @@ import T from './sky-type.js';
 
 const INK={cream:'#fcf3df',white:'#fffaf0',pink:'#f7bda6',rose:'#e0573d',moss:'#7fb04c',pine:'#2a8577',indigo:'#23558a',gold:'#f3ae38',sea:'#42b1bf',deep:'#2379a8',sand:'#f0d6a0',brown:'#a4693f'};
 const PLACE=[['鹿野高台','LUYE HIGHLAND'],['澎湖灣','PENGHU BAY'],['墾丁海岸','KENTING COAST'],['蘭嶼','ORCHID ISLAND'],['飛行島','FLYING ISLAND']];
-const GHOST={paper:'#fdf9ee',line:'#5f86ab'};
+const GHOST={paper:'#fdf9ee',line:'#35608f'};
 const dome=(p,x,y,a,b)=>{const q=new Path2D;q.ellipse(x,y,a,b,0,0,Math.PI);q.closePath();return q};
 
 /** 熱氣球：直條或橫帶的配色 */
@@ -43,7 +43,7 @@ const VIEW={
 const ISLE=[[-4.0,1.75,2.05,1.15,'moss',11],[3.95,1.75,2.05,1.15,'moss',23],[4.3,-2.55,1.9,1.05,'sand',37],[-4.3,-2.55,1.9,1.05,'moss',41],[0,-.55,2.05,1.25,'moss',53]];
 function arts(S){const{A,B,G}=makers(S,GHOST);
   for(const[k,[b,f]]of Object.entries(VIEW))B(k,b,f,{th:.06});
-  basics(S,T,PLACE,{thread:'white'});
+  basics(S,T,PLACE,{thread:'white',faint:'#4b688c'});
   ISLE.forEach(([,,rx,rz,k,seed],i)=>{const bx=s=>[-rx*s,-rz*s,rx*s,rz*s],P=s=>p=>p.soft(blob(rx*s,rz*s,seed,.05).pts(80).map(([x,y])=>[x,-y]));
     B('isle'+i,bx(1.14),p=>{const o=P(1)(p);flat(p,o,'sand');p.tone(o,'brown',-rx*.4,rz*.5,rx*.8,-rz,.45);const g=P(.86)(p);flat(p,g,k);p.tone(g,k==='sand'?'gold':'pine',-rx*.5,rz*.6,rx*.7,-rz,.5);p.dots(g,'cream',bx(1),(x,y)=>.5*clamp(.35-x/rx*.4+y/rz*.4),{al:.4});p.clip(g,()=>{const r=rng(seed);for(let j=0;j<46;j++){const a=r()*6.28,d=Math.sqrt(r())*.82,x=Math.cos(a)*d*rx,y=Math.sin(a)*d*rz;p.line(p.poly([[x-.03,y+.06],[x,y],[x+.03,y+.07]],false),j%3?'pine':'cream',.014,.6)}for(const q of[.66,.46])p.line(P(q)(p),'cream',.012,.35)})},{m:.05,th:.13,flat:true});
     const H=i===4?1.5:1.12;A('under'+i,[-rx,-H,rx,.02],p=>{const r=rng(seed+2),q=[[-rx*.98,.02]];const n=11;for(let j=1;j<n;j++){const x=-rx*.98+j/n*rx*1.96,u=1-Math.abs(x/rx);q.push([x,-H*(.18+.8*Math.pow(u,.8))*(j%2?r.in(.86,1):r.in(.62,.8))])}q.push([rx*.98,.02]);const o=p.poly(q);flat(p,o,'brown');p.tone(o,'indigo',0,0,0,-H,.65);p.clip(o,()=>{p.line(p.open([[-rx,-.06],[0,-.1],[rx,-.06]],10),'moss',.13);for(const y of[.28,.5,.74])p.line(p.open([[-rx,-H*y+.1],[-rx*.3,-H*y-.03],[rx*.35,-H*y+.02],[rx,-H*y+.1]],14),'sand',.02,.55)})},{th:.07})});
@@ -155,10 +155,11 @@ async function map(p,W,D,color,rest){const all=bg(p,-W,-D,W,D),r=rng(8);
 export default {
   name:'飛行島',seed:47,seedAt:[-3.6,3.1],ready:90,regions:R,ink:INK,arts,paths:PATHS,lift,
   // 夏天的正中午：天藍桌面、明亮陽光
-  mood:{fog:'#a9d9ec',table:'#8ccbe4',paper:'#fbf5e6',cover:'#d9523a',gold:INK.gold,glow:'#ffd873',veil:[1,1.02,1.05],lamp:{color:'#fff3da',power:4.6,from:[-9,15,10],aim:[.2,.5,-.4],angle:.68},sky:'#dcedff',bounce:'#a9d3cf',skyPower:1.9,softness:.9,grade:[1.0,1.02,.28],ui:{bg:'#a9d9ec',ink:'#173f66',chip:'#fffaf0',full:'#ffe3a1',line:'#23558a44',hot:'#e0573d',dot:'#d9702a'}},
+  mood:{lift:.74,fog:'#a9d9ec',table:'#8ccbe4',paper:'#fbf5e6',cover:'#d9523a',gold:INK.gold,glow:'#ffd873',veil:[1,1.02,1.05],lamp:{color:'#fff3da',power:4.6,from:[-9,15,10],aim:[.2,.5,-.4],angle:.68},sky:'#dcedff',bounce:'#a9d3cf',skyPower:1.9,softness:.9,grade:[1.0,1.02,.28],ui:{bg:'#a9d9ec',ink:'#173f66',chip:'#fffaf0',full:'#ffe3a1',line:'#23558a44',hot:'#e0573d',dot:'#d9702a'}},
   bounds:(q,u)=>{const e=(u?4.2:.42)+(u?1.2:1.0)*smooth(ramp(q,60,88));return[[-.8,4.0+e,-1.2],[.8,4.0+e,-1.2],[4.2,3.7+e,-4.8],[-5.5,2.8+e,-4.7],[6.2,2.9+e,-4.7]]},
   page:(p,W,D,rest)=>map(p,W,D,false,rest),ground:(p,W,D,rest)=>map(p,W,D,true,rest),
-  places:PLACE.map(a=>a[0]),stops:[[-2.9,3.2],[1.85,3.0],[3.6,-.95],[-3.6,-.95],[.3,1.7]],
+  places:['鹿野','澎湖','墾丁','蘭嶼','飛行島'],stops:[[-2.9,3.2],[1.85,3.0],[3.6,-.95],[-3.6,-.95],[.3,1.7]],
+  words:{lock:'最大的島還在海底。先讓四座島都升空，',full:'已經飛到最高了',open:'中央的飛行島解鎖了！'},
   lines:[['高台的草長起來了，風正好。','第一顆熱氣球醒了，整座島跟著離開海面。','鹿野高台升空。五顏六色的球，把天空裝滿了。'],['灣裡的石滬，圍住一小片安靜的海。','燈塔站直了身子，替船看著回家的路。','澎湖灣升空。兩顆心，在海面上靠得很近。'],['沙灘先暖了，椰子樹還在伸懶腰。','椰子樹長高了，影子剛好夠一個人躲太陽。','墾丁海岸升空。連風箏都追不上它。'],['山腳下，有人正在替船身上色。','拼板舟翹起船頭，等著下一道浪。','蘭嶼升空。飛魚跟在旁邊，以為那是天空的船。'],['四座島都飛起來了，中間的海開始冒泡。','最大的島浮出來，風車轉了第一圈。','全部升空。這一整片天空，是你一點一點托起來的。']],
   cover(p,w,h){const all=bg(p,0,0,w,h);p.fill(all,'#d9523a',{reg:0});p.tone(all,'gold',0,h,w,0,.35);for(const[m,l]of[[.42,.055],[.54,.018]])p.line(bg(p,m,m,w-m,h-m),'cream',l);const cx=w/2,cy=h*.63,put=(n,x,y,s)=>{p.c.save();p.c.translate(x,y);p.c.scale(s,s);VIEW[n][1](p);p.c.restore()};
     p.fill(p.circle(cx,cy,1.8),'sea',{reg:0});p.tone(p.circle(cx,cy,1.8),'cream',0,cy+1.6,0,cy-1.8,.6);p.clip(p.circle(cx,cy,1.8),()=>put('cumulo',cx+.3,cy-1.9,.55));p.line(p.circle(cx,cy,1.8),'cream',.045);

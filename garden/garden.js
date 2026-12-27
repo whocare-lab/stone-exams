@@ -29,12 +29,13 @@ const quadMat=(f,u,o={})=>new ShaderMaterial({vertexShader:QUAD_V,fragmentShader
 /** 打開一本書。play 不是空值時為遊玩版：書先闔著，五塊土地各自長大 */
 export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onLost,play=null,alive=()=>true}){
   // 準備工作切成小段，每段不超過約 10 毫秒，手指滑動不會卡住
-  let mark=performance.now();const rest=async force=>{if(!force&&performance.now()-mark<10)return;await new Promise(r=>{const c=new MessageChannel;c.port1.onmessage=r;c.port2.postMessage(0)});if(!alive())throw new Error('closed');mark=performance.now()};
+  let mark=performance.now();let bail=()=>{};const rest=async force=>{if(!alive()){bail();throw new Error('closed')}if(!force&&performance.now()-mark<10)return;await new Promise(r=>{const c=new MessageChannel;c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)});if(!alive()){bail();throw new Error('closed')}mark=performance.now()};
   const freed=t=>{t.onUpdate=()=>{t.image.width=t.image.height=1;t.onUpdate=null};return t}; // 上傳到顯示卡後就釋放畫布
   let open=play?play.open||0:1; // 書翻開的程度
   const renderer=new WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});
   renderer.toneMapping=NoToneMapping;renderer.outputColorSpace=LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.autoClear=true;
-  const cv=renderer.domElement;Object.assign(cv.style,{display:'block',width:'100%',height:'100%',touchAction:'pan-y',cursor:'grab'});cv.setAttribute('role','img');
+  const cv=renderer.domElement;bail=()=>{renderer.dispose();renderer.forceContextLoss();cv.remove()}; // 準備到一半就離開時，把資源還回去
+  Object.assign(cv.style,{display:'block',width:'100%',height:'100%',touchAction:'pan-y',cursor:'grab'});cv.setAttribute('role','img');
   const phone=Math.min(innerWidth,innerHeight)<600, mood=book.mood;
   const scene=new Scene,cam=new PerspectiveCamera(30,1,4,90),fibre=fibreTexture();scene.background=new Color(mood.fog);
   // 一盞暖燈從左上照下來，四周自然變暗
@@ -44,7 +45,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   const mats={paper:paperMaterial(fibre,{through:0,rough:1})};await rest();
 
   // 桌面：深色紙
-  {const m=new Mesh(new PlaneGeometry(90,90),new MeshLambertMaterial({color:new Color(mood.table).multiplyScalar(.5),emissive:new Color(mood.table).multiplyScalar(.52)}));m.material.onBeforeCompile=s=>{s.uniforms.uF={value:fibre};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvT=position.xy;');
+  {const m=new Mesh(new PlaneGeometry(90,90),new MeshLambertMaterial({color:new Color(mood.table).multiplyScalar(1.02-(mood.lift||.52)),emissive:new Color(mood.table).multiplyScalar(mood.lift||.52)}));m.material.onBeforeCompile=s=>{s.uniforms.uF={value:fibre};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvT=position.xy;');
       s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vT;uniform sampler2D uF;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.72+.36*texture2D(uF,vT*.9).r;vec2 sc=floor(vT*1.15),sf=fract(vT*1.15)-.5;float sh=fract(sin(dot(sc,vec2(127.1,311.7)))*43758.5);sf+=vec2(sh-.5,fract(sh*7.)-.5)*.6;float sa=sh*6.28;sf=mat2(cos(sa),-sin(sa),sin(sa),cos(sa))*sf;float sp=1.-smoothstep(.8,1.,length(sf/vec2(.085,.035)));diffuseColor.rgb+=sp*step(.45,sh)*vec3(.035,.05,.07);')};
     m.rotation.x=-Math.PI/2;m.position.y=-.86;m.receiveShadow=true;scene.add(m)}
 
@@ -64,7 +65,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
     g.add(part(s.geo(),mats.paper))}
   // 封面：貼在左半本的背面，闔上時朝上
   if(play){const w=W+.46,d=D+.42,S=phone?110:150,[c,x]=canvas(Math.round(w*S),Math.round(d*2*S));x.setTransform(S,0,0,-S,0,d*2*S);book.cover(new Press(x,book.ink),w,d*2);const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;t.anisotropy=8;
-    const g=new PlaneGeometry(w-.04,d*2-.04);g.rotateX(Math.PI/2);g.translate(-w/2,-.858,0);const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,-p.getX(i)/w,(d-p.getZ(i))/(2*d));const m=new Mesh(g,new MeshLambertMaterial({map:t}));m.receiveShadow=true;leaf.g.add(m)}
+    const g=new PlaneGeometry(w-.04,d*2-.04);g.rotateX(Math.PI/2);g.translate(-w/2,-.858,0);const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,-p.getX(i)/w,(d-p.getZ(i))/(2*d));const m=new Mesh(g,new MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:mood.night?.38:0}));m.receiveShadow=true;leaf.g.add(m)}
 
   await rest();const SS=phone?170:232,[pc,pctx]=canvas(Math.round(W*2*SS),Math.round(D*2*SS)),[wc,wctx]=canvas(pc.width,pc.height);
   const page={uP:{value:null},uC:{value:null},uF:{value:fibre},uZ:{value:book.regions.map(z=>new Vector4(z.x,z.z,z.rx,z.rz))},uR:{value:[0,0,0,0,0]}};
@@ -128,7 +129,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   const aoM=quadMat(LIN+`uniform vec2 uSz;vec3 pos(vec2 u){u=(floor(u*uSz+.25)+.5)/uSz;float z=lin(texture2D(tD,u).r);return vec3((u*2.-1.)*uTan*z,-z);}
     void main(){vec3 p=pos(v);vec3 a=pos(v+vec2(uPx.x,0.))-p,b=p-pos(v-vec2(uPx.x,0.)),c=pos(v+vec2(0.,uPx.y))-p,d=p-pos(v-vec2(0.,uPx.y));
     vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));float o=0.,h=fract((mod(gl_FragCoord.x,4.)-.5+4.*(mod(gl_FragCoord.y,4.)-.5))*.4375+uJ)*6.283;
-    for(int i=0;i<12;i++){float r=(float(i)+.5)/12.;h+=2.39996;vec2 s=vec2(cos(h),sin(h))*r*.55/(uTan*2.*-p.z);vec3 q=pos(v+s)-p;float l=length(q);o+=max(0.,dot(q/l,n)-.12)*(1.-smoothstep(.2,.75,l));}
+    for(int i=0;i<12;i++){float r=(float(i)+.5)/12.;h+=2.39996;vec2 s=vec2(cos(h),sin(h))*r*.55/(uTan*2.*-p.z);vec3 q=pos(v+s)-p;float l=max(length(q),1e-4);o+=max(0.,dot(q/l,n)-.12)*(1.-smoothstep(.2,.75,l));}
     gl_FragColor=vec4(vec3(clamp(1.-o/12.*2.1,0.,1.)),1.);}`,uA);
   const outM=quadMat(LIN+`uniform sampler2D tB,tA;uniform vec3 uFog,uK;uniform vec2 uFd;
     vec3 tone(vec3 c){float s=.8-.04,d=.15;float x=min(c.r,min(c.g,c.b));float o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<s)return c;float e=1.-s;float np=1.-e*e/(p+e-s);c*=np/p;float g=1.-1./(d*(p-np)+1.);return mix(c,vec3(np),g);}
@@ -172,8 +173,8 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
     const s=Math.max(.6,d/f.d);focus.set(d-.3,5.6*s);fogD.set(f.d+8,f.d+30)}
   const focus=new Vector2,fogD=new Vector2;
   /** 遊玩版的一段動作：五區進度 a→b、書本翻開程度、鏡頭稍微靠向哪一區 */
-  let act=null,shift=0;const now=play?{Q:play.start.slice(),open}:null;
-  function step(){const u=clamp(t/act.T),e=smooth(u);now.Q=act.a.map((v,i)=>lerp(v,act.b[i],e));now.open=lerp(act.oa,act.ob,e);if(play.kid)play.kid.u=e}
+  let act=null,shift=0;const pose=play?{Q:play.start.slice(),open}:null;
+  function step(){const u=clamp(t/act.T),e=smooth(u);pose.Q=act.a.map((v,i)=>lerp(v,act.b[i],e));pose.open=lerp(act.oa,act.ob,e);if(play.kid)play.kid.u=e}
   /** 五區各有自己的進度；答題版讓五區共用同一個題數，之後的遊玩版可以分開給 */
   function grow(Q,left,u){if(book.lift)press.lift=book.regions.map((z,i)=>book.lift(i,Q[i]));if(leaf)leaf.o.rotation.z=-Math.PI*(1-smooth(open));press.open=smooth(ramp(open,.55,1));for(const[r,f]of updates)f(Q[r]);press.update(Q,left,u);
     GROWTH.forEach((g,i)=>{page.uR.value[i]=smooth(ramp(Q[i],...g.dye))*(1+.6*smooth(ramp(Q[5],75,90)))});shadowDirty=true}
@@ -198,7 +199,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   const reveal=()=>{if(!cv.style.opacity||cv.style.opacity==='1')return;cv.style.opacity='1'};
   function wake(){if(!raf&&!dead)raf=requestAnimationFrame(tick)}
   function tick(now){raf=0;if(dead||!visible)return;const dt=prev?Math.min(.05,(now-prev)/1000):0;const real=now-prev;prev=now;let moving=false;
-    if(t<END){t=Math.min(END,t+dt);moving=true;if(play){step();open=now.open;grow(now.Q,END-t,act.burst?clamp(t/END):1)}else setQ(qAt(T1?clamp(t/T1):1),END-t,crossing?clamp(t/(T1+.8)):1);
+    if(t<END){t=Math.min(END,t+dt);moving=true;if(play){step();open=pose.open;grow(pose.Q,END-t,act.burst?clamp(t/END):1)}else setQ(qAt(T1?clamp(t/T1):1),END-t,crossing?clamp(t/(T1+.8)):1);
       if(real<1000)onFrame?.(real);if(frames++>8&&real<200){slow=lerp(slow,real,.08);if(slow>23&&scale===1){scale=.72;targets(scale)}}}
     if(Math.abs(yawTo-yaw)>.0004){yaw+=(yawTo-yaw)*(1-Math.exp(-dt*11));moving=true}else yaw=yawTo;
     if(moving){samples=0;draw(-1);wake();return}
@@ -208,7 +209,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   const redraw=()=>{samples=0;shadowDirty=true;delete cv.dataset.ready;wake()};
 
   cv.style.position='absolute';cv.style.inset='0';cv.style.opacity='0';cv.style.transition='opacity .3s';if(getComputedStyle(el).position==='static')el.style.position='relative';
-  el.appendChild(cv);size();if(play)grow(now.Q,0,1);else setQ(still?to:from,END-t,still?1:crossing?0:1);
+  el.appendChild(cv);size();if(play)grow(pose.Q,0,1);else setQ(still?to:from,END-t,still?1:crossing?0:1);
   // 著色器先在背後編譯好，第一格就不會頓
   place();await rest(1);await renderer.compileAsync(scene,cam);for(const m of[blurM,aoM,outM,addM,cpM]){qm.material=m;await renderer.compileAsync(qs,qc);await rest()}
   size();draw(still?0:-1);await rest(1);
@@ -225,7 +226,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   wake();
   return{
     /** 遊玩版：開始一段動作 */
-    act(o){act={a:now.Q.slice(),b:o.Q||now.Q,oa:now.open,ob:o.open??now.open,T:o.T??2.2,near:o.near,burst:o.burst};t=0;frames=0;END=act.T+(o.tail??1.2);if(o.instant){t=END;step();open=now.open;grow(now.Q,0,1);redraw();return}delete cv.dataset.ready;prev=0;wake()},
+    act(o){act={a:pose.Q.slice(),b:o.Q||pose.Q,oa:pose.open,ob:o.open??pose.open,T:o.T??2.2,near:o.near,burst:o.burst};t=0;frames=0;END=act.T+(o.tail??1.2);if(o.instant){t=END;step();open=pose.open;grow(pose.Q,0,1);redraw();return}delete cv.dataset.ready;prev=0;wake()},
     /** 以指定尺寸重新算圖，回傳 2D 畫布 */
     picture(a,b){const old=yaw;shift=1.25;const [c,x]=canvas(a,b);yaw=0;w=a;h=b;dpr=1;fitCache.clear();targets(1);shadowDirty=true;for(let i=0;i<N;i++)draw(i);x.drawImage(cv,0,0,a,b);yaw=old;shift=0;w=0;size();redraw();return c},
     destroy(){dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();cv.removeEventListener('webglcontextlost',lost);cv.removeEventListener('webglcontextrestored',restored);
@@ -247,7 +248,7 @@ export function mountGarden(el,{book='sakura',from=0,to=0,still=false,onDone,onF
   const open=async first=>{const {default:b}=await import(`./books/${book}.js`);if(gone)return;
     const label=`${b.name}，已完成 ${to} 題`;pic.alt=label;
     if(!webgl()){pic.src=posterURL(el,book,to);onDone?.(to);return}
-    g=await build(el,b,{from:first?from:to,to,still:first?still:true,onDone:first?onDone:null,onFrame,alive:()=>!gone,onLost:()=>{g?.destroy();g=null;pic.src=posterURL(el,book,to);if(!gone)setTimeout(()=>open(false).catch(fail),400)}});
+    g=await build(el,b,{from:first?from:to,to,still:first?still:true,onDone:first?onDone:null,onFrame,alive:()=>!gone,onLost:()=>{g?.destroy();g=null;pic.src=posterURL(el,book,to);if(!gone)setTimeout(()=>open(false).catch(fail),400)}});if(gone){g.destroy();g=null;return}
     el.querySelector('canvas')?.setAttribute('aria-label',label)};
   const fail=e=>{if(gone)return;console.error(e);el.querySelector('canvas')?.remove();pic.src=posterURL(el,book,to);onDone?.(to)};
   open(true).catch(fail);

@@ -148,6 +148,7 @@ export default {
   bounds:(q,u)=>{const e=(u?4.2:.42)+(u?.5:.95)*smooth(ramp(q,60,88));return[[-.8,4.3+e,-1.2],[.8,4.3+e,-1.2],[4.2,3.9+e,-4.8],[-5.5,2.6+e,-4.7],[6.2,2.9+e,-4.7]]},
   page:(p,W,D,rest)=>map(p,W,D,false,rest),ground:(p,W,D,rest)=>map(p,W,D,true,rest),
   places:PLACE.map(a=>a[0]),stops:[[-2.3,3.4],[2.0,3.1],[3.6,-.95],[-3.6,-1.0],[.3,1.7]],
+  words:{lock:'天燈閣還沒醒。先讓四個地方都亮起來，',full:'已經全亮了',open:'山頂的天燈閣解鎖了！'},
   lines:[['溫泉街口，第一盞燈被點著了。','旅館開了門，熱氣從河面慢慢升起來。','三層樓全亮了。連雪都捨不得落得太快。'],['石階上，有人掃出一條小路。','茶屋亮燈，階梯一級一級看得見了。','整面山坡都亮著，像一本翻開的樂譜。'],['村口積雪很深，燈還小小的。','茅草屋頂下，火塘燒得正暖。','合掌村全亮了，屋頂像一雙雙合起來的手。'],['池邊的石頭，先被熱氣暖醒。','小猴子閉著眼睛，說水溫剛剛好。','露天湯全亮了，雪落進池裡就不見了。'],['四條路的燈，都往山頂走。','天燈閣醒來，一層一層往上亮。','整座山都亮了。每一盞燈，都是你點的。']],
   cover(p,w,h){const all=bg(p,0,0,w,h);p.fill(all,'#2a2f5c',{reg:0});p.tone(all,'pine',0,h,w,0,.4);const r=rng(4);for(let i=0;i<70;i++)p.fill(p.circle(r.in(.6,w-.6),r.in(.6,h-.6),r.in(.012,.035)),'snow',{reg:0});for(const[m,l]of[[.42,.055],[.54,.018]])p.line(bg(p,m,m,w-m,h-m),'gold',l);
     p.fill(p.circle(w/2,h*.63,1.8),'indigo',{reg:0});p.fill(p.circle(w/2+.7,h*.63+.85,.5),'lamp',{reg:0});const put=(n,x,y,s)=>{p.c.save();p.c.translate(x,y);p.c.scale(s,s);VIEW[n][1](p);p.c.restore()};p.clip(p.circle(w/2,h*.63,1.8),()=>put('alps',w/2-1.2,h*.63-1.8,.62));
@@ -163,5 +164,5 @@ export default {
     for(const[x,y,z,b,s]of[[-2.5,2.6,-1.4,32,1],[2.55,2.9,-1.5,40,1.05],[-3.2,3.4,-3.9,48,1],[4.3,3.1,-3.9,55,.95],[-5.6,2.9,-3.6,64,1.05],[1.9,3.9,-3.9,70,.9],[5.9,2.7,-3.5,75,1],[-1.9,4.2,-3.9,80,.95],[3.2,4.1,-4.1,86,1],[-4.4,4.1,-4.2,88,.9],[.95,4.7,-4.2,89.3,.95]]){const h=at('sky',x,y,z,{b,s:1.15*s,lit:b+.5});glow({x,y:h,z:z+.1,s:1.9*s,b:b+.5,k:.8,base:[x,page(x),z]})}
     const walk=play?hopper(play,page):walker(PATHS,page);put('kid',{x:0,y:0,z:0,b:.6,w:.5,lit:.8,tilt:-.06,s:upright?1.42:1.25,walk});put('tabS',{x:0,y:0,z:0,lift:.012,flat:true,b:.6,walk:q=>{const a=walk(q);return[a[0],a[1],0,a[3]+.08]}});
     strew(put,r,page,['flake0','flake1','flake2'],{n:150,from:2,to:89,skip:(x,z)=>Math.abs(x)<2.2&&Math.abs(z)<1.5});
-    flurry(put,r,['flake0','sky','flake1','flake2','sky'],{n:170,rise:true,size:[.9,1.5]})}
+    flurry(put,r,['flake0','sky','flake1','flake2','sky'],{n:170,rise:true,size:[.9,1.5],lit:-9})}
 };
