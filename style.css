@@ -64,3 +64,5 @@ dialog{width:min(520px,calc(100vw - 32px));max-height:88vh;border:1px solid var(
 @media print{.dock,.bar,.brand,.top{display:none!important}}
 /* 手機橫看：長地圖占滿整個畫面 */
 @media(orientation:landscape) and (max-height:520px){.garden:not(.pic){aspect-ratio:auto;height:100vh;height:100svh;max-height:none;width:100vw;margin-inline:calc(50% - 50vw);border-radius:0}}
+/* 手機橫看地圖時，頁首跟著捲走，才不會蓋住地圖；其他頁面仍固定在上方 */
+@media(orientation:landscape) and (max-height:520px){body:has(#gd) .top{position:static}}
