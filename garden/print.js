@@ -4,20 +4,20 @@ import {V,clamp,lerp,back,ramp,rng,curve} from './paper.js';
 
 /** 一支筆，單位與書頁相同、y 軸向上。ghost 模式畫成未開拓區的淡色線稿 */
 export class Press{
-  constructor(ctx,ink,{ghost=null,seed=1}={}){this.c=ctx;this.ink=ink;this.ghost=ghost;this.r=rng(seed);this.lw=ghost?.024:.026}
+  constructor(ctx,ink,{ghost=null,seed=1}={}){this.c=ctx;this.ink=ink;this.ghost=ghost;this.r=rng(seed);this.lw=ghost?.03:.026}
   col(k){return this.ink[k]||k}
   /** 平塗色塊；套色故意偏一點點 */
   fill(p,k,{reg=1}={}){const c=this.c;c.save();if(!this.ghost)c.translate(.011*reg,-.008*reg);c.fillStyle=this.ghost?this.ghost.paper:this.col(k);c.fill(p);c.restore();return this}
   /** 墨線版（不偏移） */
   key(p,k){const c=this.c;c.fillStyle=this.ghost?this.ghost.line:this.col(k);c.fill(p);return this}
-  line(p,k,w=this.lw,a=1){const c=this.c;c.save();c.lineJoin=c.lineCap='round';c.globalAlpha=a;c.lineWidth=this.ghost?Math.min(w,.022):w;c.strokeStyle=this.ghost?this.ghost.line:this.col(k);c.stroke(p);c.restore();return this}
+  line(p,k,w=this.lw,a=1){const c=this.c;c.save();c.lineJoin=c.lineCap='round';c.globalAlpha=a;c.lineWidth=this.ghost?Math.min(w,.03):w;c.strokeStyle=this.ghost?this.ghost.line:this.col(k);c.stroke(p);c.restore();return this}
   /** 有色塊也有墨線的形狀 */
   shape(p,k,l='indigo',w=this.lw){this.fill(p,k,{reg:.5});return this.line(p,l,this.ghost?w:Math.min(w*.5,.011),this.ghost?1:.5)}
   /** 噴砂漸層：由 (x0,y0) 的透明漸濃到 (x1,y1) */
-  tone(p,k,x0,y0,x1,y1,a=.5){if(this.ghost)return this;const c=this.c,g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,this.col(k)+'00');g.addColorStop(1,this.col(k)+Math.round(a*255).toString(16).padStart(2,'0'));c.save();c.fillStyle=g;c.fill(p);c.restore();return this}
+  tone(p,k,x0,y0,x1,y1,a=.5){if(this.ghost){k=this.ghost.line;a*=.34}const c=this.c,g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,this.col(k)+'00');g.addColorStop(1,this.col(k)+Math.round(a*255).toString(16).padStart(2,'0'));c.save();c.fillStyle=g;c.fill(p);c.restore();return this}
   clip(p,fn){this.c.save();this.c.clip(p);fn();this.c.restore();return this}
   /** 網點：f(x,y) 給 0～1 的濃度，點的大小隨濃度變化 */
-  dots(p,k,[x0,y0,x1,y1],f,{s=.036,a=.35,al=.5}={}){if(this.ghost)return this;const c=this.c,C=Math.cos(a),S=Math.sin(a),R=Math.hypot(x1-x0,y1-y0)/2+s,mx=(x0+x1)/2,my=(y0+y1)/2;c.save();c.clip(p);c.globalAlpha=al;c.fillStyle=this.col(k);c.beginPath();
+  dots(p,k,[x0,y0,x1,y1],f,{s=.036,a=.35,al=.5}={}){if(this.ghost){k=this.ghost.line;al*=.42;s*=1.25}const c=this.c,C=Math.cos(a),S=Math.sin(a),R=Math.hypot(x1-x0,y1-y0)/2+s,mx=(x0+x1)/2,my=(y0+y1)/2;c.save();c.clip(p);c.globalAlpha=al;c.fillStyle=this.col(k);c.beginPath();
     for(let i=-Math.ceil(R/s);i<=R/s;i++)for(let j=-Math.ceil(R/s);j<=R/s;j++){const u=i*s+(j&1)*s/2,v=j*s*.87,x=mx+u*C-v*S,y=my+u*S+v*C;if(x<x0||x>x1||y<y0||y>y1)continue;const q=clamp(f(x,y))*s*.62;if(q<.0035)continue;c.moveTo(x+q,y);c.arc(x,y,q,0,6.284)}
     c.fill();c.restore();return this}
   poly(pts,close=true){const p=new Path2D;pts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));if(close)p.closePath();return p}
@@ -47,23 +47,24 @@ export function cloud(w,h,seed,{flat=.55}={}){const r=rng(seed),C=[],n=Math.max(
 const M=.034; // 白色切邊寬度
 /** 收集所有畫稿，排成一張大圖；之後同一張稿可以剪很多份 */
 export class Sheet{
-  constructor(ink,density,lean=0){this.lean=lean;this.ink=ink;this.S=density;this.arts={};this.items=[]}
+  constructor(ink,density,lean=0,to=90){this.to=to;this.lean=lean;this.ink=ink;this.S=density;this.arts={};this.items=[]}
   /** 登錄一張畫稿。box=[左,下,右,上]；th 紙厚 */
-  art(name,box,draw,{m=M,th=.05,ghost=null,flat=false}={}){this.arts[name]={name,box:[box[0]-m-.02,box[1]-m-.02,box[2]+m+.02,box[3]+m+.02],draw,m,th,ghost,flat};return this}
+  art(name,box,draw,{m=M,th=.05,ghost=null,flat=false,fine=1}={}){this.arts[name]={name,id:this.arts[name]?.id??Object.keys(this.arts).length,box:[box[0]-m-.02,box[1]-m-.02,box[2]+m+.02,box[3]+m+.02],draw,m,th,ghost,flat,fine};return this}
   /** 剪一份放到書上。flat 平放；pivot+pop 為立體書機關（從平躺翻起）；b/w 為長出來的題數 */
-  put(name,o){if(!this.arts[name])throw new Error('沒有畫稿 '+name);const q=new Quaternion;
+  put(name,o){if(!this.arts[name])throw new Error('沒有畫稿 '+name);if(o.b>this.to)return this; // 還沒長出來的紙片不印。只看 to，圖集排列才會固定，同樣題數畫面才會一樣
+    const q=new Quaternion;
     if(o.flat)q.setFromEuler(new Euler(-Math.PI/2+(o.tilt||0),0,o.ry||0));else q.setFromEuler(new Euler(o.tilt??-.07,o.ry||0,o.rz||0,'YXZ'));
     const rest=new Matrix4().compose(V(o.x,o.y||0,o.z),q,V(o.s||1,(o.s||1)*(o.sy||1),1));
     // 立起的紙片以底部摺線為軸微微後傾，迎向讀者
     if(!o.flat){const[x,y,z]=o.pivot||o.base||[o.x,o.y||0,o.z],h=new Matrix4;rest.premultiply(h.makeTranslation(-x,-y,-z)).premultiply(new Matrix4().makeRotationX(-this.lean)).premultiply(h.makeTranslation(x,y,z))}
     this.items.push({...o,name,rest});return this}
-  print(maxSize){const L=Object.values(this.arts),S0=this.S;let S=S0,W=maxSize,H;
-    for(;;S*=.94){let x=0,y=0,row=0;for(const a of L){a.w=Math.ceil((a.box[2]-a.box[0])*S);a.h=Math.ceil((a.box[3]-a.box[1])*S)}
+  print(maxSize){const used=new Set(this.items.map(i=>i.name)),L=Object.values(this.arts).filter(a=>used.has(a.name)),S0=this.S;let S=S0,W=maxSize,H;
+    for(;;S*=.94){let x=0,y=0,row=0;for(const a of L){a.w=Math.ceil((a.box[2]-a.box[0])*S*a.fine);a.h=Math.ceil((a.box[3]-a.box[1])*S*a.fine)}
       let ok=true;for(const a of[...L].sort((p,q)=>q.h-p.h)){if(a.w+4>W){ok=false;break}if(x+a.w+4>W){x=0;y+=row+4;row=0}a.x=x+2;a.y=y+2;x+=a.w+4;row=Math.max(row,a.h)}H=y+row+4;if(ok&&H<=maxSize)break}
     this.S=S;const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]},[at,ax]=mk(W,H);
     const mw=Math.max(...L.map(a=>a.w)),mh=Math.max(...L.map(a=>a.h)),[ca,xa]=mk(mw,mh),[cb,xb]=mk(mw,mh);
-    L.forEach((a,i)=>{xa.setTransform(1,0,0,1,0,0);xa.clearRect(0,0,mw,mh);xb.globalCompositeOperation='source-over';xb.clearRect(0,0,mw,mh);
-      xa.setTransform(S,0,0,-S,-a.box[0]*S,a.box[3]*S);a.draw(new Press(xa,this.ink,{seed:i*31+7,ghost:a.ghost}));this.spray(xa,a,S);
+    L.forEach((a,i)=>{const S=this.S*a.fine;xa.setTransform(1,0,0,1,0,0);xa.clearRect(0,0,mw,mh);xb.globalCompositeOperation='source-over';xb.clearRect(0,0,mw,mh);
+      xa.setTransform(S,0,0,-S,-a.box[0]*S,a.box[3]*S);a.draw(new Press(xa,this.ink,{seed:a.id*31+7,ghost:a.ghost}));this.spray(xa,a,S);
       const n=a.m>.02?28:14;for(let k=0;k<n;k++){const t=k/n*6.283;xb.drawImage(ca,0,0,a.w,a.h,Math.cos(t)*a.m*S,Math.sin(t)*a.m*S,a.w,a.h)}
       xb.drawImage(ca,0,0,a.w,a.h,0,0,a.w,a.h);xb.globalCompositeOperation='source-in';xb.fillStyle='#fffaf0';xb.fillRect(0,0,a.w,a.h);xb.globalCompositeOperation='source-over';xb.drawImage(ca,0,0,a.w,a.h,0,0,a.w,a.h);
       ax.drawImage(cb,0,0,a.w,a.h,a.x,a.y,a.w,a.h)});
@@ -75,21 +76,27 @@ export class Sheet{
   /** 全部紙片合成一次繪製：每片由數層疊出厚度，最前面是印刷面，其餘是白色紙芯 */
   mesh(fibre){const N=7,g=new BufferGeometry,p=[],ix=[];for(let k=0;k<N;k++){const o=k*4;for(const[u,v]of[[0,0],[1,0],[1,1],[0,1]])p.push(u,v,k/(N-1));ix.push(o,o+1,o+2,o,o+2,o+3)}
     g.setAttribute('position',new BufferAttribute(new Float32Array(p),3));g.setAttribute('normal',new BufferAttribute(new Float32Array(p.map((_,i)=>i%3===2?1:0)),3));g.setIndex(ix);
-    const n=this.items.length,B=new Float32Array(n*4),U=new Float32Array(n*4),T=new Float32Array(n);
+    const n=this.items.length,B=new Float32Array(n*4),U=new Float32Array(n*4),T=new Float32Array(n),I=new Float32Array(n);
     this.items.forEach((it,i)=>{const a=this.arts[it.name],b=a.box,u=[a.x/this.W,1-(a.y+a.h)/this.H,(a.x+a.w)/this.W,1-a.y/this.H];
-      it.flip?(B.set([-b[2],b[1],-b[0],b[3]],i*4),U.set([u[2],u[1],u[0],u[3]],i*4)):(B.set(b,i*4),U.set(u,i*4));T[i]=it.th||a.th});
-    g.setAttribute('iB',new InstancedBufferAttribute(B,4));g.setAttribute('iU',new InstancedBufferAttribute(U,4));g.setAttribute('iT',new InstancedBufferAttribute(T,1));
-    const head='#include <common>\nattribute vec4 iB,iU;attribute float iT;varying vec2 vC;varying float vK;varying vec2 vL;',body='vec3 transformed=vec3(mix(iB.xy,iB.zw,position.xy),iT*position.z);vC=mix(iU.xy,iU.zw,position.xy);vK=position.z;vL=transformed.xy+iU.xy*17.;';
-    const patch=(m,frag)=>{m.onBeforeCompile=s=>{s.uniforms.uM={value:this.tex};s.uniforms.uF={value:fibre};s.vertexShader=s.vertexShader.replace('#include <common>',head).replace('#include <begin_vertex>',body);if(!frag)s.vertexShader=s.vertexShader;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uM,uF;varying vec2 vC;varying float vK;varying vec2 vL;');frag?.(s)};return m};
-    const mat=patch(new MeshLambertMaterial({side:FrontSide}),s=>{
+      it.flip?(B.set([-b[2],b[1],-b[0],b[3]],i*4),U.set([u[2],u[1],u[0],u[3]],i*4)):(B.set(b,i*4),U.set(u,i*4));T[i]=it.th||a.th;I[i]=a.id});
+    g.setAttribute('iB',new InstancedBufferAttribute(B,4));g.setAttribute('iU',new InstancedBufferAttribute(U,4));g.setAttribute('iD',new InstancedBufferAttribute(I,1));g.setAttribute('iT',new InstancedBufferAttribute(T,1));
+    const head='#include <common>\nattribute vec4 iB,iU;attribute float iT,iD;varying vec2 vC;varying float vK;varying vec2 vL;varying float vP;',body='vP=step(iT,.0185)*step(.0175,iT);vec3 transformed=vec3(mix(iB.xy,iB.zw,position.xy),iT*position.z);vC=mix(iU.xy,iU.zw,position.xy);vK=position.z;vL=transformed.xy+iD*vec2(.37,.71);';
+    const patch=(m,frag)=>{m.onBeforeCompile=s=>{s.uniforms.uM={value:this.tex};s.uniforms.uF={value:fibre};s.vertexShader=s.vertexShader.replace('#include <common>',head).replace('#include <begin_vertex>',body);if(!frag)s.vertexShader=s.vertexShader;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uM,uF;varying vec2 vC;varying float vK;varying vec2 vL;varying float vP;');frag?.(s)};return m};
+    const mat=patch(new MeshLambertMaterial({side:FrontSide,alphaToCoverage:true}),s=>{
       s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=position.z>.99?vec3(0.,0.,1.):normalize(vec3(-.25,.85,.5));');
-      s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`vec4 t=texture2D(uM,vC);if(t.a<.5)discard;float fb=texture2D(uF,vL*1.7).r*1.11;
-        diffuseColor.rgb=vK>.99?t.rgb/t.a*mix(1.,fb,.42):vec3(.93,.88,.78);`)});
+      s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`vec4 t=texture2D(uM,vC);float ed=clamp((t.a-.5)/max(fwidth(t.a),1e-4)+.5,0.,1.);if(ed<=0.)discard;diffuseColor.a=ed;t.a=max(t.a,.02);float fb=texture2D(uF,vL*1.7).r*1.11;
+        diffuseColor.rgb=vK>.99?t.rgb/t.a*mix(1.,fb,.42):vec3(.93,.88,.78);`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vP*.42; // 花瓣很薄，逆光也透亮')});
     const dep=patch(new MeshDepthMaterial({side:DoubleSide}),s=>{s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','if(texture2D(uM,vC).a<.5)discard;')});
     const m=new InstancedMesh(g,mat,n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.customDepthMaterial=dep;mat.shadowSide=DoubleSide;this.m=m;this.last=new Float32Array(n).fill(-1);return m}
-  /** Q[0～4] 各區進度、Q[5] 整本書進度 */
-  update(Q){const A=this.m.instanceMatrix.array,t=new Matrix4,h=new Matrix4;this.items.forEach((it,i)=>{const q=Q[it.r??5],g=back((q-(it.b??-9))/(it.w||.6));if(g===this.last[i])return;this.last[i]=g;
+  /** Q[0～4] 各區進度、Q[5] 整本書進度；left 是動畫剩下的秒數，u 是動畫進度 0～1。
+      it.end 為線稿退場的題數、it.fall 為飄落的紙片、it.walk 為沿路移動、it.fly 為只在動畫中出現的花吹雪 */
+  update(Q,left=0,u=1){const A=this.m.instanceMatrix.array,t=new Matrix4,h=new Matrix4;this.items.forEach((it,i)=>{const q=Q[it.r??5];let g=back((q-(it.b??-9))/(it.w||.6));if(it.end)g*=1-clamp((q-it.end[0])/(it.end[1]-it.end[0]));
+      if(it.fly){const s=it.fly(u,h,this.few);if(!s&&this.last[i]===0)return;this.last[i]=s;s?t.copy(h):t.makeScale(0,0,0);t.toArray(A,i*16);return}
+      const live=(it.fall&&left>0)||it.walk;if(!live&&g===this.last[i])return;this.last[i]=live?-2:g;
       if(g<=0)t.makeScale(0,0,0);else if(it.pivot){const[x,y,z]=it.pivot;t.makeTranslation(x,y,z).multiply(h.makeRotationX(-(1-g)*1.5)).multiply(h.makeTranslation(-x,-y,-z)).multiply(it.rest)}
-      else t.copy(it.rest).multiply(h.makeScale(g,g,1));t.toArray(A,i*16)});this.m.instanceMatrix.needsUpdate=true}
+      else t.copy(it.rest).multiply(h.makeScale(g,g,1));
+      if(it.walk&&g>0){const p=it.walk(q),k=Math.min(1,left*3);t.premultiply(h.makeTranslation(p[0]-it.x,p[1]+k*.10*Math.abs(Math.sin(p[2]*9))-(it.y||0)+(it.lift||0),p[3]-it.z))}
+      if(it.fall&&left>0&&g>0){const e=Math.max(0,left-it.fall*.9),d=e*e/(e+.5);t.multiply(h.makeRotationX(e*2.2)).multiply(h.makeRotationY(e*1.7));t.elements[12]-=d*(1+it.fall);t.elements[13]+=d*1.1;t.elements[14]-=d*.3-Math.sin(e*3+it.fall*9)*.12*Math.min(1,e)}
+      t.toArray(A,i*16)});this.m.instanceMatrix.needsUpdate=true}
   dispose(){this.tex.dispose();this.m.customDepthMaterial.dispose()}
 }
