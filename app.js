@@ -23,7 +23,7 @@ function point(q,a){if(!a)return 0;if(!q.multi)return a.length===1&&q.k.includes
 const r2=x=>Math.round(x*100)/100,keyText=q=>[...q.k].join(q.multi?'、':' 或 ');
 
 /* ── 共用 ── */
-function view(v,html,t){clearInterval(timer);book?.destroy();book=null;root.dataset.t=t||g;document.body.dataset.v=v;main.innerHTML=html;if(GARDEN)fill();$('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue(v==='home'?'--stage':'--bg').trim()}
+function view(v,html,t){clearInterval(timer);book?.destroy();book=null;root.dataset.t=t||g;document.body.dataset.v=v;const lg=$('.logo');if(lg){lg.dataset.n??=lg.textContent;lg.textContent=v==='home'?lg.dataset.n:'‹ 回首頁'}main.innerHTML=html;if(GARDEN)fill();$('meta[name=theme-color]').content=getComputedStyle(root).getPropertyValue(v==='home'?'--stage':'--bg').trim()}
 function say(h,body,btns=''){pop.className='';pop.innerHTML=`<h2>${h}</h2><p>${body}</p><div class="row">${btns}<button class="btn" data-close>關閉</button></div>`;if(!pop.open)pop.showModal()}
 pop.addEventListener('click',e=>{if(e.target===pop||e.target.closest('[data-close]'))pop.close()});
 const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}};
@@ -123,6 +123,9 @@ function home(){
 /* ── 選卷 ── */
 const cur=()=>papers(g).filter(c=>(!year||c.y===year)&&(!subj||c.s===subj));
 let setFor='';const pref={};
+/** 「拿回去改」獨立一頁：沿用首頁的兩段說明，上方就能回首頁 */
+function code(){home();const s=[...main.querySelectorAll('#code,#code~.sec')];main.querySelectorAll('video').forEach(v=>v.pause());view('code','');main.append(...s)}
+
 function setup(){
  if(setFor!==g){if(setFor)pref[setFor]={year,subj,mode};({year,subj,mode}=pref[g]||{year:yearsOf(g)[0]||0,subj:g==='mine'?subj:'',mode:10});setFor=g}
  let ys=yearsOf(g);const G=GROUPS[g],ss=subjOf(g),flat=!ys.length;if(flat)year=0;else if(year&&!ys.includes(year))year=ys[0];if(subj&&!ss.includes(subj))subj='';if(!flat&&!subj&&ss.length>1)subj=ss[0];if(flat&&!subj)subj=ss[0];
@@ -238,7 +241,7 @@ async function route(){
  if(h==='quiz'){if(run)return review?result():show();const l=read('last','');if(GROUPS[l]&&resume[l]?.ids.every(paperOf)){g=l;setup();return begin('resume')}return go('')}
  if(h==='make'){make();scrollTo(0,0);return}
  if((h==='garden'||h==='shelf')&&GARDEN)return garden(h==='shelf');
- if(h==='code'){home();$('#code').scrollIntoView();return}
+ if(h==='code'){code();scrollTo(0,0);return}
  if(GROUPS[h]){g=h;setup();scrollTo(0,0);return}
  home();scrollTo(0,0)}
 addEventListener('hashchange',route);let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;if(document.body.dataset.v==='quiz')show(true)}});
