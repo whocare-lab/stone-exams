@@ -235,7 +235,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
     renderer.dispose();renderer.forceContextLoss();cv.remove();pc.width=wc.width=1}}}
 
 /** 已經改成長地圖的書；其餘仍是立體書 */
-const MAPS=['sakura'];
+const MAPS=['sakura','town'];
 /** 載入一本書的內容與對應的引擎，只下載這一本需要的檔案 */
 export async function loadBook(id){if(!MAPS.includes(id))return{book:(await import(`./books/${id}.js`)).default,build};const[m,b]=await Promise.all([import('./map.js'),import(`./books/${id}-map.js`)]);return{book:b.default,build:m.build,long:true}}
 

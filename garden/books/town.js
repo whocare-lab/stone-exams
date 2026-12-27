@@ -166,3 +166,5 @@ export default {
     strew(put,r,page,['flake0','flake1','flake2'],{n:150,from:2,to:89,skip:(x,z)=>Math.abs(x)<2.2&&Math.abs(z)<1.5});
     flurry(put,r,['flake0','sky','flake1','flake2','sky'],{n:170,rise:true,size:[.9,1.5],lit:-9})}
 };
+// 長地圖沿用同一套畫稿
+export {VIEW,INK,PLACE,GHOST,win,roof,storey,snowline};

@@ -176,3 +176,5 @@ export default {
     strew(put,r,page,['foam','shell','foam','star','foam'],{n:120,from:3,to:89,size:[.8,1.2],skip:(x,z)=>ISLE.some(([a,b,c,d])=>((x-a)/c)**2+((z-b)/d)**2<1.25)});
     flurry(put,r,['planeS','plane','star','planeS'],{n:130,rise:true,size:[.9,1.5]})}
 };
+// 長地圖沿用同一套畫稿
+export {VIEW,INK,PLACE,GHOST,house,palm,balloon};
