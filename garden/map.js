@@ -50,7 +50,7 @@ export async function build(el,book,{from=0,to=90,still=false,onDone,onFrame,onL
   for(let k=0;k<FOLDS;k++){const X0=k*FW+FW/2;book.sections[k]({k,X0,put:putter(k,ORDER[k],X0),glow:o=>lamps[k].push({r:ORDER[k],...o,x:X0+o.x,base:o.base&&[X0+o.base[0],o.base[1],o.base[2]]}),has:n=>!!sheet.arts[n],r:rng(book.seed*10+k),upright,play});await rest()}
   book.walker({put:putter(5,5,0),play,upright});book.wind({put:putter(6,5,0),r:rng(book.seed+4)});
   sheet.items=bins.flat();const atlas=freed(await sheet.print(4096,rest));renderer.initTexture(atlas);await rest(1);
-  const edgeX={value:-9},seg=bins.map((items,i)=>{const s=Object.create(sheet);s.items=items;s.lights=[];if(!items.length)return s;scene.add(s.mesh(fibre,mood.night||0,i>6?{x:edgeX,side:i===7?1:-1}:null));for(const o of lamps[i]||[])s.glow(o);if(s.lights.length)scene.add(s.halos(mood.glow));return s});
+  const edgeX={value:-9},seg=bins.map((items,i)=>{const s=Object.create(sheet);s.items=items;s.lights=[];if(!items.length){s.update=()=>{};return s}scene.add(s.mesh(fibre,mood.night||0,i>6?{x:edgeX,side:i===7?1:-1}:null));for(const o of lamps[i]||[])s.glow(o);if(s.lights.length)scene.add(s.halos(mood.glow));return s});
 
   // 紙面：白色線稿與上色後的地圖各一張，由染色範圍決定露出哪一張
   const PS=phone?92:124,boards=[],stain={value:[0,0,0,0,0]};

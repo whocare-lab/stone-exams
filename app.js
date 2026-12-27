@@ -35,13 +35,13 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
 const go=h=>{if(location.hash===h||(!h&&!location.hash))route();else location.hash=h};
 
 
-/* ── 立體書：答題就會長大。三種考試共用進度，只存在這台裝置 ── */
+/* ── 紙雕長地圖：答題就會長大。三種考試共用進度，只存在這台裝置 ── */
 const GARDEN=!STARTER&&!only&&!LOCAL;
 let book=null,BK=null,look='';
 const shelfOf=()=>({now:'sakura',sakura:0,town:0,sky:0,...read('garden',{})});
 if(GARDEN)import('./garden/books.js').then(m=>{BK=m;fill()}).catch(()=>{});
 const doneBooks=v=>BK.BOOKS.filter(b=>v[b.id]>=BK.FULL).map(b=>b.id);
-const cover=(id,q)=>`<img src="garden/still/${id}-${BK.stageOf(q)}.webp" width="1600" height="900" loading="lazy" alt="紙雕立體書「${BK.bookOf(id).name}」，已完成 ${q} 題">`;
+const cover=(id,q)=>`<img src="garden/still/${id}-${BK.stageOf(q)}.webp" width="1600" height="900" loading="lazy" alt="紙雕長地圖「${BK.bookOf(id).name}」，已完成 ${q} 題">`;
 const grown=(id,q)=>`<b>${q}</b> / ${BK.FULL} 題　${BK.ahead(id,q)}`;
 /** 把畫面上預留的位置填上內容；書單還沒載好時先空著，載好會再填一次 */
 function fill(){if(!BK)return;const v=shelfOf(),id=v.now,q=v[id],b=BK.bookOf(id);

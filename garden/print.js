@@ -50,7 +50,7 @@ export class Sheet{
   constructor(ink,density,lean=0,to=90){this.to=to;this.lean=lean;this.open=1;this.ink=ink;this.S=density;this.arts={};this.items=[];this.lights=[];this.lift=null}
   /** 登錄一張畫稿。box=[左,下,右,上]；th 紙厚 */
   art(name,box,draw,{m=M,th=.05,ghost=null,flat=false,fine=1,seam=false}={}){this.arts[name]={name,id:this.arts[name]?.id??Object.keys(this.arts).length,box:[box[0]-m-.02,box[1]-m-.02,box[2]+m+.02,box[3]+m+.02],draw,m,th,ghost,flat,fine,seam};return this}
-  /** 剪一份放到書上。flat 平放；pivot+pop 為立體書機關（從平躺翻起）；b/w 為長出來的題數 */
+  /** 剪一份放到書上。flat 平放；pivot+pop 為從平躺翻起的機關；b/w 為長出來的題數 */
   put(name,o){if(!this.arts[name])throw new Error('沒有畫稿 '+name);if(o.b>this.to)return this; // 還沒長出來的紙片不印。只看 to，圖集排列才會固定，同樣題數畫面才會一樣
     const q=new Quaternion;
     if(o.flat)q.setFromEuler(new Euler(-Math.PI/2+(o.tilt||0),0,o.ry||0));else q.setFromEuler(new Euler(o.tilt??-.07,o.ry||0,o.rz||0,'YXZ'));
