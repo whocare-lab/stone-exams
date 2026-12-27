@@ -4,5 +4,7 @@ self.addEventListener('install',e=>e.waitUntil(caches.open(CORE).then(c=>c.addAl
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k==='stone-exams-v1'||k==='stone-exams-v2'||k.startsWith('stone-core-')&&k!==CORE)await caches.delete(k);const o=await caches.open(STORE);for(const f of['./','index.html','cover.svg','catalog.js','style.css','app.js'])await o.delete(f);await self.clients.claim()})()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||!u.href.startsWith(self.registration.scope)||/\.(mp4|zip)$/.test(u.pathname))return;
  const p=u.href.slice(self.registration.scope.length).split(/[?#]/)[0];
- if(/^(cap|gsat|business)\//.test(p))e.respondWith(caches.open(STORE).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)));
+ const paperUpdate=/^(cap|gsat|business)\/\d+[a-z]\.js$/.test(p);
+ if(paperUpdate)e.respondWith((async()=>{const c=await caches.open(STORE),old=await c.match(e.request,{ignoreSearch:true});try{const r=await fetch(e.request,{cache:'no-cache'});if(!r.ok)return old||r;if(old)await c.put(e.request,r.clone()).catch(()=>{});return r}catch{return old||Response.error()}})());
+ else if(/^(cap|gsat|business)\//.test(p))e.respondWith(caches.open(STORE).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)));
  else e.respondWith((async()=>{const c=await caches.open(CORE);try{const r=await fetch(e.request.url,{cache:'no-cache'});if(r.ok)c.put(e.request.mode==='navigate'?'./':e.request,r.clone());return r}catch{return await c.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true})||Response.error()}})())});
