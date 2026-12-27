@@ -71,7 +71,7 @@ D 15
 解析：9 可以被 3 整除，15 可以被 3 和 5 整除。`;
 function home(){
  if(!GK.includes(g))g=GK[0];const o=GROUPS;
- view('home',`<section class="stage ${o[g].film?'':'plain'}" aria-label="選擇考試"><div class="film">${GK.map(k=>film(k,k===g)).join('')}</div><div class="w say"><h1 id="ht"></h1><p id="hl"></p><p id="hs"></p><button class="btn hot" id="hg">開始練習</button></div></section>
+ view('home',`<section class="stage ${o[g].film?'':'plain'}" aria-label="選擇考試"><div class="film">${GK.map(k=>film(k,k===g)).join('')}</div><div class="w say"><h1 id="ht"></h1><p id="hl"></p><p id="hs"></p><button class="btn hot" id="hg">開始練習</button>${STARTER?'':'<button class="by" id="by" type="button" aria-label="認識石頭哥"><img src="art/avatar.webp" alt="" width="44" height="44"><span><b>石頭哥</b><small>元智大學DBA博士生｜<wbr>教育部部定講師</small></span></button>'}</div></section>
  <div class="w"><div class="tabs" role="tablist" ${GK.length<2?'hidden':''}>${GK.map(k=>`<button role="tab" data-k="${k}">${o[k].film?`<img src="art/${o[k].film}.webp" alt="">`:''}<span><b>${o[k].t}</b><small>${sum(papers(k)).toLocaleString()} 題</small></span><i></i></button>`).join('')}</div></div>
  ${mine.length?`<section class="w sec"><h2>我的題庫</h2><p class="lead">您自己出的 ${mine.length} 份題庫，共 ${sum(papers('mine'))} 題。</p><div class="row" style="margin-top:1.2rem"><button class="btn hot" id="hm">開始練習</button><a class="btn" href="#make">再出一份</a></div></section>`:''}
  ${STARTER?'<section class="w sec" id="code"><h2>換成您的題目</h2><p class="lead">用記事本打開「my-bank.js」，照著範例改題目，存檔後重新整理這一頁就會更新。</p></section>':`<section class="w sec" id="code"><h2>拿回去，改成自己的</h2><p class="lead">題庫和程式碼全部公開、免費。您可以直接出題，也可以整包帶走，改成自己家的版本。</p>
@@ -89,7 +89,7 @@ function home(){
   const n=GK[(GK.indexOf(k)+1)%GK.length],nv=main.querySelector(`.film video[data-k="${n}"]`);if(nv)setTimeout(()=>nv.preload='auto',2500)};
  const auto=!still&&GK.length>1;pick(g,auto);if(auto)timer=setInterval(()=>{if(document.hidden||scrollY>500)return;pick(GK[(GK.indexOf(g)+1)%GK.length],true)},9000);
  main.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{clearInterval(timer);if(b.dataset.k===g&&b.getAttribute('aria-selected')==='true'&&!b.classList.contains('run'))go('#'+g);else pick(b.dataset.k,false)});
- $('#hg').onclick=()=>go('#'+g);if($('#hm'))$('#hm').onclick=()=>go('#mine');if($('#ins'))$('#ins').onclick=async()=>{await installer?.prompt();installer=null;$('#ins').hidden=true}}
+ $('#hg').onclick=()=>go('#'+g);if($('#by'))$('#by').onclick=()=>$('#brand').scrollIntoView({behavior:still?'auto':'smooth'});if($('#hm'))$('#hm').onclick=()=>go('#mine');if($('#ins'))$('#ins').onclick=async()=>{await installer?.prompt();installer=null;$('#ins').hidden=true}}
 
 /* ── 選卷 ── */
 const cur=()=>papers(g).filter(c=>(!year||c.y===year)&&(!subj||c.s===subj));

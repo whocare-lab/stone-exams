@@ -63,5 +63,8 @@ D 阿里山
 
 ---
 
-**石頭哥**　元智 DBA博士生｜教育部部定講師｜27年半導體品管副處｜元智大學業師｜明新科大講師
-[Threads](https://www.threads.net/@iistone_1)・[方格子](https://vocus.cc/salon/iiStone)・[石頭哥工具箱](https://whocare-lab.github.io/animation-lab/toolbox/)
+**石頭哥**　元智大學DBA博士生｜教育部部定講師｜27年半導體品管副處｜元智大學業師｜明新科大講師
+
+> 我相信，每個人心中都有一道光；點亮它，人自然會前進。
+
+歡迎追蹤 whocare-lab 石頭哥：[方格子](https://vocus.cc/salon/iiStone)・[Threads](https://www.threads.net/@iistone_1)・[石頭哥工具箱](https://whocare-lab.github.io/animation-lab/toolbox/)
