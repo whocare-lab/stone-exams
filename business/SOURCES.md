@@ -52,3 +52,14 @@
 特別留意 112 年 37 題 CC 標誌、46 題照片，113 年 36、37、39、41 題圖文和軟體圖示，45、46 題玉山國家公園範例網址，114 年 19–20 題包裝示意及 115 年 22–23 題插畫、40 題軟體畫面。題幹提及的品牌不表示品牌方參與或背書。
 
 
+
+
+## 統測共同科目國文
+
+111–115 年，每年選擇題 38 題，保留原卷題號及共用材料。寫作測驗未列入。解析為本站草稿。
+
+- 115 年 [試卷](https://web1.tcte.edu.tw/EXAM/115_4y/downloader.php?obj=MTE1LTR5LTAwLWMucGRm) · [標準答案](https://web1.tcte.edu.tw/EXAM/115_4y/downloader.php?obj=MTE1LTR5LTAwLWMtc3RhbmRhcmQucGRm)
+- 114 年 [試卷](https://web1.tcte.edu.tw/EXAM/114_4y/downloader.php?obj=MTE0LTR5LTAwLWMucGRm) · [標準答案](https://web1.tcte.edu.tw/EXAM/114_4y/downloader.php?obj=MTE0LTR5LTAwLWMtc3RhbmRhcmQucGRm)
+- 113 年 [試卷](https://web1.tcte.edu.tw/EXAM/113_4y/downloader.php?obj=MTEzLTR5LTAwLWMucGRm) · [標準答案](https://web1.tcte.edu.tw/EXAM/113_4y/downloader.php?obj=MTEzLTR5LTAwLWMtc3RhbmRhcmQucGRm)
+- 112 年 [試卷](https://web1.tcte.edu.tw/EXAM/112_4y/downloader.php?obj=MTEyLTR5LTAwLWMucGRm) · [標準答案](https://web1.tcte.edu.tw/EXAM/112_4y/downloader.php?obj=MTEyLTR5LTAwLWMtc3RhbmRhcmQucGRm)
+- 111 年 [試卷](https://web1.tcte.edu.tw/EXAM/111_4y/downloader.php?obj=MTExLTR5LTAwLWMucGRm) · [標準答案](https://web1.tcte.edu.tw/EXAM/111_4y/downloader.php?obj=MTExLTR5LTAwLWMtc3RhbmRhcmQucGRm)

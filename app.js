@@ -15,7 +15,7 @@ if(STARTER&&window.MYBANK){const p=parseBank(MYBANK);BANK['my/1']=p.qs;CAT.push(
 syncMine();
 const papers=k=>CAT.filter(c=>c.g===k),sum=l=>l.reduce((a,c)=>a+c.n,0),yearsOf=k=>[...new Set(papers(k).map(c=>c.y))].filter(Boolean).sort((a,b)=>b-a),subjOf=k=>[...new Set(papers(k).map(c=>c.s))].sort((a,b)=>'國文社會自然'.indexOf(a)-'國文社會自然'.indexOf(b));
 const paperOf=id=>CAT.find(c=>c.key===id.split(':')[0]),ques=id=>{const[k,n]=id.split(':');return BANK[k]?.find(q=>q.n==n)};
-const name=c=>c.y?`${c.y} 年${GROUPS[c.g].t.slice(2)==='統測'?'商管專一':c.s}`:c.s;
+const name=c=>c.y?`${c.y} 年${c.s}`:c.s;
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
 async function load(c){if(!BANK[c.key])await script(c.key+'.js');if(!BANK[c.key])throw Error(c.key);if(!c.flow&&!['mine','my'].includes(c.g)){c.flow=1;await script(c.key+'.flow.js').catch(()=>{})}}
 const opts=q=>q.choices||'ABCD';
@@ -96,7 +96,9 @@ const cur=()=>papers(g).filter(c=>(!year||c.y===year)&&(!subj||c.s===subj));
 let setFor='';const pref={};
 function setup(){
  if(setFor!==g){if(setFor)pref[setFor]={year,subj,mode};({year,subj,mode}=pref[g]||{year:yearsOf(g)[0]||0,subj:g==='mine'?subj:'',mode:10});setFor=g}
- const G=GROUPS[g],ys=yearsOf(g),ss=subjOf(g),flat=!ys.length;if(flat)year=0;else if(year&&!ys.includes(year))year=ys[0];if(subj&&!ss.includes(subj))subj='';if(!flat&&!subj&&ss.length>1)subj=ss[0];if(flat&&!subj)subj=ss[0];if(!year&&!flat&&!mode)mode=10;
+ let ys=yearsOf(g);const G=GROUPS[g],ss=subjOf(g),flat=!ys.length;if(flat)year=0;else if(year&&!ys.includes(year))year=ys[0];if(subj&&!ss.includes(subj))subj='';if(!flat&&!subj&&ss.length>1)subj=ss[0];if(flat&&!subj)subj=ss[0];
+ if(g==='business'&&subj){ys=ys.filter(v=>papers(g).some(t=>t.s===subj&&t.y===v));if(year&&!ys.includes(year))year=ys[0]}
+ if(!year&&!flat&&!mode)mode=10;
  const cs=cur(),n=sum(cs),dr=cs.reduce((a,c)=>a+c.draft,0),w=Object.keys(wrong).filter(i=>i.startsWith(g+'/')&&paperOf(i)),R=resume[g]&&resume[g].ids.every(i=>paperOf(i))?resume[g]:null,h=hist[g]||[],b=(v,k,t,on,d='')=>`<button data-${k}="${esc(v)}" aria-pressed="${on}" ${d}>${esc(t)}</button>`;if(!dr)sol=false;
  const full=ys.length?year:true,cnt=mode?Math.min(mode,n):n;
  view('setup',`<div class="band ${G.film?'':'plain'}">${G.film?`<div class="film">${film(g)}</div>`:''}<div class="w in"><h1>${G.t}</h1><p>${G.sub}</p></div></div>
