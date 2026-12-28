@@ -12,6 +12,8 @@
 
 解析由 AI 整理，尚未經教師核定。答案依官方公告。
 
+介紹影片與牌卡：<https://whocare-lab.github.io/stone-exams/promo/>
+
 ## 家長想自己改，有三種方法
 
 ### 1. 不寫程式，直接出題
